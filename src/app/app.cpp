@@ -28,6 +28,13 @@ static json paramsToJson(const InspectParams& p) {
     j.erase("inspect_scale");
     j["reject_threshold"] = p.rejectThreshold;
     j["downscale"] = p.downscale;
+    j["photometric_enabled"] = p.photometric.enabled;
+    j["photometric_max_change"] = p.photometric.maxChange;
+    j["photometric_radius"] = p.photometric.radius;
+    j["feature_learning_enabled"] = p.featureLearning.enabled;
+    j["feature_learning_distance"] = p.featureLearning.distance;
+    j["feature_learning_detail_limit"] = p.featureLearning.detailLimit;
+    j["feature_learning_max_tiles"] = p.featureLearning.maxTiles;
     j["label_tracking_enabled"] = p.labelTrackingEnabled;
     j["label_outline"] = json::array();
     for (const auto& q : p.labelOutline) j["label_outline"].push_back({q.x,q.y});
@@ -53,6 +60,34 @@ static json roiToJson(const std::vector<cv::Point>& roi) {
 static bool applyParams(const json& b, InspectParams& p, std::string& err, int cameraId) {
     if (!b.is_object()) { err = "settings must be a JSON object"; return false; }
     auto patch = b;
+    for(const auto* key:{"photometric_enabled","photometric_max_change","photometric_radius"})patch.erase(key);
+    if(b.contains("photometric_enabled")) {
+        if(!b["photometric_enabled"].is_boolean()){err="photometric_enabled must be boolean";return false;}
+        p.photometric.enabled=b["photometric_enabled"].get<bool>();
+    }
+    for(const auto* key:{"photometric_max_change","photometric_radius"})if(b.contains(key)) {
+        const bool radius=std::string(key)=="photometric_radius";
+        if(!b[key].is_number()){err=std::string("bad value for ")+key;return false;}
+        const double value=b[key].get<double>();
+        if(!std::isfinite(value)||value<(radius?32.:1.)||value>(radius?192.:40.)){err=std::string("bad value for ")+key;return false;}
+        (radius?p.photometric.radius:p.photometric.maxChange)=value;
+    }
+    for(const auto* key:{"feature_learning_enabled","feature_learning_distance","feature_learning_detail_limit","feature_learning_max_tiles"})patch.erase(key);
+    if(b.contains("feature_learning_enabled")) {
+        if(!b["feature_learning_enabled"].is_boolean()){err="feature_learning_enabled must be boolean";return false;}
+        p.featureLearning.enabled=b["feature_learning_enabled"].get<bool>();
+    }
+    for(const auto* key:{"feature_learning_distance","feature_learning_detail_limit","feature_learning_max_tiles"})if(b.contains(key)) {
+        const std::string name=key;
+        if(!b[key].is_number() || (name=="feature_learning_max_tiles"&&!b[key].is_number_integer())) {err="bad value for "+name;return false;}
+        const double value=b[key].get<double>();
+        const double minimum=name=="feature_learning_distance"?.001:1.;
+        const double maximum=name=="feature_learning_distance"?.5:(name=="feature_learning_max_tiles"?32.:64.);
+        if(!std::isfinite(value)||value<minimum||value>maximum){err="bad value for "+name;return false;}
+        if(name=="feature_learning_distance")p.featureLearning.distance=value;
+        else if(name=="feature_learning_detail_limit")p.featureLearning.detailLimit=value;
+        else p.featureLearning.maxTiles=int(value);
+    }
     patch.erase("exclusions");
     patch.erase("label_outline");
     patch.erase("label_tracking_enabled");
@@ -239,6 +274,12 @@ App::~App() {
     if (worker_.joinable()) worker_.join();
 }
 
+cas::Service& App::featureStore() {
+    std::lock_guard<std::mutex> lock(featureStoreMutex_);
+    if(!featureLearning_)featureLearning_=std::make_unique<cas::Service>(cfgPath_.parent_path()/(cfgPath_.stem().string()+"_feature_learning"),10);
+    return *featureLearning_;
+}
+
 void App::rebuild(Cam& c) {
     c.inspected.release();
     c.overlay.clear();c.seamMask.clear();c.last=json::object();++c.ver;
@@ -247,6 +288,10 @@ void App::rebuild(Cam& c) {
         c.insp.configureSeamReference(c.seam);
         learning_.setReference(c.product, c.ref);
         c.insp.setLearned(learning_.reference(c.product)->learned());
+        if(c.p.featureLearning.enabled) {
+            auto& features=featureStore();features.setReference(c.product,c.ref);
+            c.insp.setFeatureLearned(features.reference(c.product)->learned());
+        }
     }
 }
 
@@ -719,9 +764,11 @@ json App::inspectLocked(Cam& c, int id, const cv::Mat& imgIn, const std::string&
         {"residual_px",r.adaptive.residual},{"ms",r.adaptive.ms},{"model",r.adaptive.model},
         {"learning_enabled",!c.p.adaptiveRoi.enabled}};
     j["anomaly_score"] = r.native.anomalyScore;
-    j["learning_engine"] = c.p.learning.robust ? "robust-v2" : "native-52aa31ea";
+    j["learning_engine"] = c.p.featureLearning.enabled ? "mobilenetv2-local-v1" : (c.p.learning.robust ? "robust-v2" : "native-52aa31ea");
+    j["feature_learning_enabled"] = c.p.featureLearning.enabled;
     j["learning_diagnostics"] = r.learningDiagnostics;
     j["learning_ms"] = r.learningMs;
+    j["photometric"] = r.native.photometric;
     j["learning_robust_enabled"] = c.p.learning.robust;
     j["raw_anomaly_score"] = r.native.rawAnomalyScore;
     j["learned_normal_matches_count"] = r.native.matchedCaseIds.size();

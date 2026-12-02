@@ -4,6 +4,7 @@
 #include <opencv2/core.hpp>
 #include <string>
 #include <vector>
+#include <functional>
 
 namespace cas {
 
@@ -18,6 +19,7 @@ struct InspectionGeometry {
 constexpr double kUpperCornerSensitivityMultiplier = 1.1;
 
 struct InspectOutcome {
+    nlohmann::json photometric = {{"enabled",false}};
     nlohmann::json learningDiagnostics = nlohmann::json::array();
     double learningMs = 0;
     double rawAnomalyScore = 0.0;
@@ -75,8 +77,12 @@ struct InspectOutcome {
 };
 
 // Throws std::invalid_argument when the frame size differs from the reference size.
+// Standalone experiment hook. Empty retains native learning and scoring exactly.
+using LearnedComparison = std::function<void(const Prepared&, cv::Mat&, cv::Rect, double, const Settings&, InspectOutcome&)>;
+using PhotometricCorrection = std::function<void(const cv::Mat&,const cv::Mat&,const cv::Mat&,double,cv::Mat&,InspectOutcome&)>;
 InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Settings& s, bool keepVisuals,
-                            const InspectionGeometry* geometry = nullptr);
+                            const InspectionGeometry* geometry = nullptr, const LearnedComparison& learnedComparison = {},
+                            const PhotometricCorrection& photometricCorrection = {});
 
 // Gray-u8 heatmap: anomaly energy gated by the accepted blobs + a soft halo, ROI-masked,
 // at most `maxWidth` wide (0 = work resolution).

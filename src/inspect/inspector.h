@@ -4,6 +4,8 @@
 #include "learning_matcher.h"
 #include "adaptive_roi.h"
 #include "seam_reference.h"
+#include "feature_learning.h"
+#include "photometric.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -17,6 +19,8 @@ struct InspectParams : cas::Settings {
     double rejectThreshold = 60.0; // native threshold * 100
     double downscale = 1.0;        // native inspect_scale
     LearningOptions learning;
+    FeatureLearningOptions featureLearning;
+    PhotometricOptions photometric;
     bool labelTrackingEnabled = true; // keeps the confirmed outline when temporarily disabled
     std::vector<cv::Point> labelOutline; // confirmed label boundary in reference pixels
 
@@ -68,11 +72,17 @@ public:
     nlohmann::json seamReferenceInfo() const;
     InspectResult inspect(const cv::Mat& bgr, const InspectParams& p, const SeamParams* seam = nullptr) const;
     void setLearned(std::vector<cas::LearnedRegion> regions) { if (reference_) reference_->setLearned(std::move(regions)); }
+    nlohmann::json setFeatureLearned(std::vector<cas::LearnedRegion> regions) {
+        featureLearning_->setCases(std::move(regions));
+        return featureEnabled_ && hasReference() ? featureLearning_->prepare(reference_->size()) : nlohmann::json::object();
+    }
     bool hasReference() const { return reference_ && !reference_->bgr().empty(); }
 private:
     std::shared_ptr<cas::Reference> reference_;
     std::shared_ptr<const SeamReference> seamReference_;
     std::string seamReferenceReason_;
     std::shared_ptr<const AdaptiveRoiReference> adaptiveReference_;
+    std::shared_ptr<FeatureLearning> featureLearning_ = std::make_shared<FeatureLearning>();
+    bool featureEnabled_ = false;
 };
 }

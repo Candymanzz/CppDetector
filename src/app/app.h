@@ -86,6 +86,7 @@ private:
     json inspectLocked(Cam& c, int id, const cv::Mat& img, const std::string& name,
                        const std::string& source, bool defect, bool keepOverlay = true);
     void rebuild(Cam& c);
+    cas::Service& featureStore();
     void save();
     void load();
     void tick();
@@ -94,6 +95,8 @@ private:
     fs::path source_, cfgPath_, legacyCfgPath_;
     bool importedLegacy_ = false;
     cas::Service learning_;
+    std::mutex featureStoreMutex_;
+    std::unique_ptr<cas::Service> featureLearning_;
     DecisionLog log_;
     std::unique_ptr<Cam> cams_[kCameras];
     std::mutex saveM_;

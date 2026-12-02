@@ -251,8 +251,9 @@ function fillSelect(sel, frames, selected) {
 }
 
 const PARAMS = [
+  ["photometric_max_change",0], ["photometric_radius",0],
   ["adaptive_roi_max_motion", 0], ["adaptive_roi_min_coverage", 2],
-  ["sensitivity", 2], ["reject_threshold", 2], ["shift_tolerance_x", 0], ["horizontal_shift_tolerance_mm", 2], ["vertical_shift_tolerance_mm", 2], ["learning_search_radius", 0], ["downscale", 2], ["min_blob_area", 0],
+  ["sensitivity", 2], ["reject_threshold", 2], ["shift_tolerance_x", 0], ["horizontal_shift_tolerance_mm", 2], ["vertical_shift_tolerance_mm", 2], ["learning_search_radius", 0], ["feature_learning_distance",3], ["feature_learning_detail_limit",0], ["feature_learning_max_tiles",0], ["downscale", 2], ["min_blob_area", 0],
 ];
 
 function selectCam(i) {
@@ -273,6 +274,10 @@ function selectCam(i) {
   });
   $("learningRobust").checked = c.learning_robust_enabled;
   $("learningShadows").checked = c.learning_shadow_enabled;
+  $("featureLearningEnabled").checked = !!c.feature_learning_enabled;
+  $("photometricEnabled").checked = !!c.photometric_enabled;
+  $("learningRobust").disabled = !!c.feature_learning_enabled;
+  $("learningShadows").disabled = !!c.feature_learning_enabled;
   $("adaptiveRoiEnabled").checked = !!c.adaptive_roi_enabled;
   S.roi = c.roi.map((p) => p.slice());
   S.exclusions = (c.exclusions || []).map(points => points.map(p => p.slice()));

@@ -72,7 +72,7 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "reference": "f_0000191",
+      "reference": "f_0000578",
       "reject_threshold": 60.0,
       "roi": [
         [
@@ -212,7 +212,7 @@
         0.32
       ],
       "exclusions": [],
-      "horizontal_shift_tolerance_mm": 4.65,
+      "horizontal_shift_tolerance_mm": 15.0,
       "label_outline": [],
       "label_tracking_enabled": true,
       "learning_robust_enabled": true,
@@ -226,74 +226,123 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "reference": "f_0000025",
-      "reject_threshold": 20.0,
+      "reference": "f_0000262",
+      "reject_threshold": 20.5,
       "roi": [
         [
-          634,
-          303
+          653,
+          103
         ],
         [
-          696,
-          340
+          710,
+          391
         ],
         [
-          708,
-          449
+          720,
+          444
         ],
         [
-          732,
-          774
+          730,
+          516
         ],
         [
-          348,
-          783
+          585,
+          519
         ],
         [
-          359,
-          545
+          20,
+          519
         ],
         [
-          383,
-          338
+          47,
+          153
         ],
         [
-          410,
-          314
+          62,
+          122
         ],
         [
-          476,
-          299
+          93,
+          95
+        ],
+        [
+          136,
+          67
+        ],
+        [
+          188,
+          46
+        ],
+        [
+          246,
+          28
+        ],
+        [
+          310,
+          17
+        ],
+        [
+          373,
+          13
+        ],
+        [
+          449,
+          14
+        ],
+        [
+          507,
+          22
+        ],
+        [
+          554,
+          34
+        ],
+        [
+          610,
+          62
+        ],
+        [
+          632,
+          76
         ]
       ],
       "seam": {
-        "band": 30.0,
-        "edge_frac": 0.12,
-        "enabled": false,
+        "band": 5.0,
+        "edge_frac": 0.29,
+        "enabled": true,
         "fit_deg": 0,
-        "mask_coverage": 0.7,
-        "mask_defect_run": 6.0,
-        "mask_high": 24.0,
-        "mask_low": 8.0,
-        "mask_max_gap": 0.2,
-        "mask_width_tolerance": 0.5,
+        "mask_coverage": 0.3,
+        "mask_defect_run": 24.0,
+        "mask_high": 14.0,
+        "mask_low": 0.0,
+        "mask_max_gap": 0.33,
+        "mask_width_tolerance": 0.35,
         "max_gap": 1.0,
         "min_contrast": 8.0,
         "mode": "ridge",
         "polarity": 0,
-        "pts": [],
+        "pts": [
+          [
+            576,
+            127
+          ],
+          [
+            634,
+            499
+          ]
+        ],
         "reference_signature": "",
         "reference_tolerance": 3.0,
-        "search_method": "native",
+        "search_method": "mask",
         "skip": [],
         "smooth_win": 60.0,
         "tol_edge": 5.0,
-        "tol_mid": 1.0
+        "tol_mid": 4.4
       },
       "sensitivity": 0.8,
       "shift_tolerance_x": 3,
       "shift_tolerance_y": 3,
-      "vertical_shift_tolerance_mm": 4.6
+      "vertical_shift_tolerance_mm": 15.0
     },
     {
       "adaptive_roi_enabled": false,
@@ -367,7 +416,7 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "reference": "f_0000031",
+      "reference": "f_0000335",
       "reject_threshold": 60.0,
       "roi": [
         [
@@ -500,7 +549,7 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "reference": "f_0000129",
+      "reference": "f_0000534",
       "reject_threshold": 21.0,
       "roi": [
         [
@@ -649,7 +698,7 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "reference": "f_0000055",
+      "reference": "f_0000335",
       "reject_threshold": 60.0,
       "roi": [
         [
@@ -799,7 +848,7 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "reference": "f_0000062",
+      "reference": "f_0000429",
       "reject_threshold": 60.0,
       "roi": [
         [
@@ -948,7 +997,7 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "reference": "f_0000079",
+      "reference": "f_0000371",
       "reject_threshold": 22.0,
       "roi": [
         [
@@ -1037,8 +1086,8 @@
             566
           ],
           [
-            661,
-            84
+            683,
+            207
           ]
         ],
         "reference_signature": "",
@@ -1126,7 +1175,7 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "reference": "f_0000037",
+      "reference": "f_0000335",
       "reject_threshold": 60.0,
       "roi": [],
       "seam": {
@@ -1230,7 +1279,7 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "reference": "f_0000059",
+      "reference": "f_0000489",
       "reject_threshold": 60.0,
       "roi": [
         [
@@ -1375,7 +1424,7 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "reference": "f_0000079",
+      "reference": "f_0000620",
       "reject_threshold": 19.5,
       "roi": [
         [

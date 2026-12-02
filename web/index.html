@@ -105,7 +105,25 @@
           <p class="muted small">Режим экспериментальный. В нём образцы нормы не применяются и дообучение недоступно. Нужны различимые детали печати по всей области.</p>
         </div>
         <div class="card">
+          <h2>Локальная компенсация освещения</h2>
+          <label class="check"><input type="checkbox" id="photometricEnabled"> Компенсировать плавную тень перед сравнением</label>
+          <div class="param"><label>Предел дополнительной поправки яркости <b id="v_photometric_max_change"></b></label>
+            <input type="range" id="photometric_max_change" min="1" max="40" step="1"></div>
+          <div class="param"><label>Пространственный масштаб тени, px <b id="v_photometric_radius"></b></label>
+            <input type="range" id="photometric_radius" min="32" max="192" step="1"></div>
+          <p class="muted small">После позиционирования подбирается плавная поправка яркости и контраста. Обучать образцы для неё не нужно. Меньший предел строже; больший масштаб меньше подстраивается под локальные детали. Плавное пятно может быть похоже на тень — проверяйте на реальном браке.</p>
+        </div>
+        <div class="card">
           <h2>Дополнительные образцы нормы</h2>
+          <label class="check"><input type="checkbox" id="featureLearningEnabled"> MobileNetV2: локальные признаки нормы (эксперимент)</label>
+          <p class="muted small">У нового режима свой список образцов. Подтвердите несколько годных вариантов одной зоны. Для каждого участка банк использует до четырёх последних примеров. Сравниваются фиксированные участки с окружением; изменение формы красного пятна само по себе не мешает применению нормы. Точность на реальном браке требует проверки.</p>
+          <div class="param"><label>Допустимое отличие признаков <b id="v_feature_learning_distance"></b></label>
+            <input type="range" id="feature_learning_distance" min="0.001" max="0.5" step="0.001"></div>
+          <div class="param"><label>Допуск изменения мелких деталей <b id="v_feature_learning_detail_limit"></b></label>
+            <input type="range" id="feature_learning_detail_limit" min="1" max="64" step="1"></div>
+          <div class="param"><label>Максимум участков на кадр <b id="v_feature_learning_max_tiles"></b></label>
+            <input type="range" id="feature_learning_max_tiles" min="1" max="32" step="1"></div>
+          <p class="muted small">Меньшие допуски строже. Участки сверх лимита проверяются основным алгоритмом. По краям кадра неполные участки и отсутствующее при смещении окружение остаются без нейросетевого ослабления. Ниже — настройки прежнего режима.</p>
           <label class="check"><input type="checkbox" id="learningRobust"> Устойчивое сопоставление образцов</label>
           <label class="check"><input type="checkbox" id="learningShadows"> Учитывать смещение плавной тени</label>
           <div class="param"><label>Поиск образца вокруг места сохранения, px <b id="v_learning_search_radius"></b></label>
@@ -259,8 +277,8 @@
   </section>
 </main>
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?engine=eefefce4-seam-plot-20261124a"></script>
-<script src="learning.js?engine=eefefce4-adaptive-roi-merge-20261116"></script>
+<script src="app.js?engine=photometric-20261202"></script>
+<script src="learning.js?engine=photometric-20261202"></script>
 <script src="exclusions.js?engine=eefefce4-exclusions-v1"></script>
 <script src="unwrap-core.js?v=quality-20261119"></script>
 <script src="unwrap-inspection.js?v=quality-20261119"></script>

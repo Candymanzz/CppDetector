@@ -1,3 +1,19 @@
+# Local lighting compensation — 2026-12-02
+
+Enable **Локальная компенсация освещения → Компенсировать плавную тень перед
+сравнением** to test mild local darkening without saving normal samples.
+The per-result diagnostics show correction strength and processing time.
+[Workflow, verification and limitations](docs/kb/photometric-2026-12-02.md).
+
+# MobileNetV2 normal learning — 2026-12-02
+
+In **Дополнительные образцы нормы**, enable **MobileNetV2: локальные признаки нормы**,
+inspect a known-good false alarm, press **Дообучить**, and repeat inspection.
+This mode has its own sample list; disable it to return to classic learning.
+Install the pinned weights once with
+`powershell -ExecutionPolicy Bypass -File scripts/setup-feature-model.ps1`, then rebuild.
+[Design, verification and limitations](docs/kb/feature-learning-2026-12-02.md).
+
 # Inspect the developed surface — 2026-11-19
 
 **Развёртка ведра → Инспектировать развёртку** now compares a complete surface

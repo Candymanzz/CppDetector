@@ -95,7 +95,8 @@ ShiftEstimate estimateShift(const AlignmentPrepared& a, const cv::Mat& nativeGra
 }
 
 InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Settings& configured, bool keepVisuals,
-                            const InspectionGeometry* geometry) {
+                            const InspectionGeometry* geometry, const LearnedComparison& learnedComparison,
+                            const PhotometricCorrection& photometricCorrection) {
     TimingPhase algorithmTiming("algorithm_ms");
     const auto tStart = Clock::now();
     if (bgr.empty() || bgr.size() != ref.size()) {
@@ -250,6 +251,10 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
     const double gain = sc[0] > 1.0 ? std::clamp(sr[0] / sc[0], 0.5, 2.0) : 1.0;
     cv::Mat aligned;
     curR.convertTo(aligned, CV_8U, gain, mr[0] - mc[0] * gain);
+    if(photometricCorrection) {
+        cv::Mat corrected;photometricCorrection(refR,aligned,maskR,scale,corrected,out);
+        if(!corrected.empty())aligned=std::move(corrected);
+    }
 
     const cv::Size kernelSize(2 * tolWorkX + 1, 2 * tolWorkY + 1);
     cv::Mat diff;
@@ -301,7 +306,8 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
     const int learningThreshold = prep->upperCornerArea > 0
         ? cvRound(80.0 - 75.0 * std::min(1.0, sensitivity * kUpperCornerSensitivityMultiplier)) : thr;
     int originalFlagged = 0;
-    if (!learnedRegions.empty()) {
+    const bool customLearning = bool(learnedComparison) && (!geometry || geometry->allowLearned);
+    if (!learnedRegions.empty() || customLearning) {
         // Raw score uses the same union and component filtering as the final score, including corners.
         cv::Mat originalKept = cv::Mat::zeros(diff.size(), CV_8U);
         auto collect = [&](int threshold, const cv::Mat& mask) {
@@ -318,7 +324,12 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
             collect(learningThreshold, prep->upperCornerMask);
         originalFlagged = cv::countNonZero(originalKept);
     }
-    if (s.learningRobustEnabled && !learnedRegions.empty()) {
+    if (customLearning) {
+        const auto started=Clock::now();
+        learnedComparison(*prep,diff,region,scale,s,out);
+        out.learningMs=msSince(started);
+        requestTiming.add("learning_ms",out.learningMs);
+    } else if (s.learningRobustEnabled && !learnedRegions.empty()) {
         const auto started=Clock::now();
         compareLearned(ref,*prep,curR,diff,region,scale,s,out,
             {s.learningRobustEnabled,s.learningShadowEnabled,s.learningSearchRadius},out.learningDiagnostics);
@@ -455,7 +466,7 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
             out.blobsKept = static_cast<int>(out.zones.size());
         }
     }
-    if (learnedRegions.empty()) originalFlagged = flagged;
+    if (learnedRegions.empty() && !customLearning) originalFlagged = flagged;
     out.rawAnomalyScore = prep->roiArea > 0 ? std::min(1.0, 100.0 * originalFlagged / prep->roiArea / n) : 0.0;
     if (sensitivity == 0.0) out.rawAnomalyScore = 0.0;
     if (sensitivity == 1.0) out.rawAnomalyScore = 1.0;

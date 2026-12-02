@@ -9,5 +9,7 @@ server.log
 build_configure.log
 frames36
 .tools/
+models/*.onnx
+config/*_feature_learning/
 artifacts/
 config/config_frames36_52aa31ea_learning/learned-regions/

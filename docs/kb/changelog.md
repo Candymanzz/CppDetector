@@ -1,3 +1,15 @@
+# 2026-12-02 — Optional local lighting compensation
+
+Added bounded, robust local gain/bias correction before native difference,
+per-camera settings, per-result diagnostics, persistence/HTTP tests and CPU
+benchmark. No normal samples are needed. [Checks and limits](photometric-2026-12-02.md).
+
+# 2026-12-02 — Optional MobileNetV2 normal learning experiment
+
+Added fixed local features, separate persistent normal bank, detail guard, bounded
+inference, per-camera controls/diagnostics and pinned model download. Classic path
+remains selectable. [Decision, checks and limitations](feature-learning-2026-12-02.md).
+
 # Consistent seam plots and setting snapshots — 2026-11-24
 
 Removed the extra aggregate line, added separate width/side plots and short-event

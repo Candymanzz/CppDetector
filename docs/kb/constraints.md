@@ -1,3 +1,18 @@
+# Local photometry must stay bounded — 2026-12-02
+
+The owner authorised a standalone lighting-correction experiment. It must remain
+explicit, camera-specific, mask-aware and bounded; no geometry or reference
+adaptation. Smooth-defect ambiguity and the full pipeline deadline remain open.
+[Decision, checks and limits](photometric-2026-12-02.md).
+
+# Explicit neural learning experiment — 2026-12-02
+
+The owner explicitly requested a neural normal-learning alternative in the standalone
+test environment. Historical C2 is superseded only for this selectable MobileNetV2
+mode. Classic learning remains default; camera/reference isolation, physical defect
+checks, adaptive-ROI guard and the 500ms whole-batch target remain. Learned detail
+checks do not certify defect safety. [Decision and verification](feature-learning-2026-12-02.md).
+
 # Diagnose tuning without silently replacing it — 2026-11-24
 
 The owner is actively tuning the mask. Preserve live settings and show which

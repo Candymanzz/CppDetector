@@ -1,3 +1,15 @@
+# Local lighting compensation — 2026-12-02
+
+Optional bounded local gain/bias correction before native pixel comparison, without
+normal-sample training. Per-camera controls and result diagnostics; classic mode
+remains available. [Design, checks, timing and limits](photometric-2026-12-02.md).
+
+# MobileNetV2 local normal bank — 2026-12-02
+
+Optional independent normal-sample store and fixed local feature matching, with a
+native-detail guard and bounded tile count. Historical no-ML restriction is amended
+by the owner's explicit experiment request. [Design, workflow, checks and limits](feature-learning-2026-12-02.md).
+
 # Width events and actual inspection settings — 2026-11-24
 
 Both bottom/SVG plots now separate side deviation from width; the extra

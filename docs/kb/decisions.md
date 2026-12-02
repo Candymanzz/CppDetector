@@ -1,3 +1,41 @@
+# 2026-12-02 — Compensate mild local lighting before native comparison
+
+**Problem:** visible print under a mild local shadow is darker than its reference.
+**Decision:** optional bounded local affine photometry, fitted robustly on a
+masked thumbnail, before the existing diff/score stage. No additional training.
+**Why:** preserve the native detector and make lighting correction spatially local
+at low CPU cost. The first Gaussian-moment fit was slow (~52 ms on the synthetic
+fixture) and too diffuse; sliding box moments plus final field smoothing solved
+that fixture at about 6 ms. **Tradeoffs:** smooth stains may resemble illumination;
+strict limits can leave false alarms. **Checks:** Release, targeted shadow/
+brightening/defect/mask/cap/pose/persistence tests and four HTTP suites passed;
+final **26/26 CTest** and eight JS suites also passed. CPU compensation stage
+median 10.79 ms on one 780x588 image; median 10-inspector batch overhead 25.98 ms
+(165.96 -> 191.94 ms), excluding acquisition/PLC. Existing
+photometric-off behaviour and owner tuning remain available. **Documentation
+correction:** the older architecture summary said process-wide feature network;
+actual MobileNet code uses per-camera networks, and that stale line is corrected.
+[Implementation, results and limits](photometric-2026-12-02.md).
+
+# 2026-12-02 — Test fixed local normal features instead of exact anomaly shape
+
+**Problem:** false alarms recur with a different shape in an already confirmed area.
+**Decision:** explicitly selectable frozen MobileNetV2 spatial features, bounded
+camera/reference-local normal bank, and a same-example high-frequency detail guard.
+Preserve original scoring with an optional callback and keep sample stores separate.
+**Why:** generalise local appearance without making the whole zone an exclusion;
+avoid full-image neural processing and online weight training. DINOv3 is deferred
+as an alternative extractor because CPU cost must first be measured. **Tradeoffs:**
+bank/tile caps can leave false alarms; learned invariance can hide similar defects;
+detail guard can reject valid lighting variations. Local illumination removal
+was added after a held-out shape initially reduced the diff without changing the
+verdict. The first 32-channel projection replaces the later residual output to
+reduce cost. **Verification:** Release, 25/25 CTest, eight JS suites and three HTTP
+suites passed. Held-out normal shape accepts; a superimposed sharp defect rejects.
+Measured 10-inspector real-image/synthetic-lighting batch median 178.75 ms versus
+102.57 ms classic, excluding acquisition/PLC. Production accuracy remains unverified.
+[Implementation and results](feature-learning-2026-12-02.md).
+
 # Explain width events and retained results — 2026-11-24
 
 The owner saw local marks but a quiet deviation plot. Separate width and both

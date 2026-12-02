@@ -59,7 +59,9 @@ $("learnFrame").onclick = async () => {
     setMode("result");
     S.learning = true; S.learningImage = image; S.learnBox = r.learning_bbox;
     draw();
-    await post("/api/learning?cam=" + cam, {version:r.ver});
+    const saved = await post("/api/learning?cam=" + cam, {version:r.ver});
+    if(saved.features?.ready === false) throw new Error("Образец сохранён, но признаки не подготовлены: " + saved.features.error);
+    if(saved.accepted_cases?.[0]?.bbox) {S.learnBox=saved.accepted_cases[0].bbox;draw();}
     if (S.cam === cam && S.learningResult === r) {
       S.learnedResult = r;
       $("learnInfo").textContent = "Выделенный участок сохранён как норма. Повторите проверку кадра.";
@@ -78,15 +80,33 @@ $("learnFrame").onclick = async () => {
   }
 };
 
-for (const [id,key] of [["learningRobust","learning_robust_enabled"],["learningShadows","learning_shadow_enabled"]]) {
+for (const [id,key] of [["learningRobust","learning_robust_enabled"],["learningShadows","learning_shadow_enabled"],["featureLearningEnabled","feature_learning_enabled"],["photometricEnabled","photometric_enabled"]]) {
   $(id).addEventListener("change",async()=>{
     const cam=S.cam,value=$(id).checked;
-    try {await post("/api/camera?cam="+cam,{[key]:value});if(S.cam===cam)cur()[key]=value;cancelLearning();toast("Настройка сохранена. Повторите проверку кадра");}
+    try {await post("/api/camera?cam="+cam,{[key]:value});if(S.cam===cam){cur()[key]=value;$("learningRobust").disabled=!!cur().feature_learning_enabled;$("learningShadows").disabled=!!cur().feature_learning_enabled;S.learningResult=null;S.learnedResult=null;updateLearningAction(true);await refreshLearned();}cancelLearning();toast("Настройка сохранена. Повторите проверку кадра");}
     catch(e){if(S.cam===cam)$(id).checked=!!cur()[key];}
   });
 }
 function renderLearningDiagnostics(box,r) {
+  if(r.photometric?.enabled) {
+    const d=r.photometric,details=el("details");
+    details.append(el("summary","small","Компенсация освещения · "+fmt(d.ms,2)+" мс"));
+    const statuses={applied:"Применена",no_change:"Поправка не потребовалась",insufficient_support:"Недостаточно данных; сохранено исходное сравнение",positioning_failed:"Смещение вне допуска; поправка не применена",error:"Ошибка; сохранено исходное сравнение"};
+    details.append(el("p","small",(statuses[d.status]||d.status)+"; средняя поправка: "+fmt(d.mean_abs_correction,2)+"; максимальная: "+fmt(d.max_abs_correction,1)+"; среднее отличие: "+fmt(d.mean_error_before,2)+" → "+fmt(d.mean_error_after,2)));
+    if(d.error)details.append(el("p","small",d.error));box.append(details);
+  }
   if(r.adaptive_roi?.enabled) {box.append(el("p","muted small","Образцы нормы в адаптивном режиме не применяются."));return;}
+  if(r.feature_learning_enabled) {
+    const details=el("details"),summary=el("summary","small","MobileNetV2 · "+fmt(r.learning_ms,1)+" мс");
+    details.append(summary);
+    const statuses={no_samples:"Нет образцов этого режима. Подтвердите годные варианты.",no_complete_tiles:"Нет полных участков с окружением; используется основное сравнение.",no_anomaly:"В обученных участках нет аномалий.",matched:"Применены образцы нормы.",no_effect:"Норма не подтвердилась; исходные отличия сохранены.",feature_error:"Признаки недоступны; используется основное сравнение."};
+    for(const d of r.learning_diagnostics||[]) {
+      details.append(el("p","small",statuses[d.status]||d.status));
+      if(d.error)details.append(el("p","small",d.error));
+      details.append(el("p","small","Участков в банке: "+(d.bank_tiles||0)+"; проверено: "+(d.tiles_checked||0)+"; сверх лимита: "+(d.tiles_deferred||0)+"; принято ячеек: "+(d.accepted_cells||0)+"; сохранено из-за деталей: "+(d.detail_blocked_cells||0)+"; убрано пикселей: "+(d.removed_pixels||0)));
+    }
+    box.append(details);return;
+  }
   if(!r.learning_robust_enabled) {
     box.append(el("p","muted small","Образцы: прежнее сопоставление, устойчивый режим выключен"));return;
   }

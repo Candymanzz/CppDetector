@@ -8,6 +8,7 @@
 namespace cd {
 
 void Inspector::setReference(const cv::Mat& bgr, const std::vector<cv::Point>& roi, const InspectParams& params) {
+    featureEnabled_=params.featureLearning.enabled;
     seamReference_.reset();seamReferenceReason_="seam_reference_required";
     adaptiveReference_.reset();
     if (bgr.empty()) { reference_.reset(); return; }
@@ -102,7 +103,17 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
         inspectionImage=r.adaptive.aligned;
         geometry.validReference=r.adaptive.validReference;geometry.prealigned=true;geometry.allowLearned=false;
     }
-    out = cas::inspectFrame(*reference_, inspectionImage, s, true,r.adaptive.valid?&geometry:nullptr);
+    cas::LearnedComparison featureComparison;
+    if(p.featureLearning.enabled && !p.adaptiveRoi.enabled)
+        featureComparison=[&](const cas::Prepared& prepared,cv::Mat& diff,cv::Rect region,double scale,const cas::Settings& settings,cas::InspectOutcome& result) {
+            featureLearning_->compare(bgr,prepared,diff,region,scale,p.featureLearning,settings,result);
+        };
+    cas::PhotometricCorrection photometric;
+    if(p.photometric.enabled)photometric=[&](const cv::Mat& reference,const cv::Mat& current,const cv::Mat& mask,double scale,cv::Mat& corrected,cas::InspectOutcome& result) {
+        if(result.reason=="shift_exceeded")result.photometric={{"enabled",true},{"status","positioning_failed"},{"ms",0}};
+        else result.photometric=correctLocalLighting(reference,current,mask,scale,p.photometric,corrected);
+    };
+    out = cas::inspectFrame(*reference_, inspectionImage, s, true,r.adaptive.valid?&geometry:nullptr,featureComparison,photometric);
     if(r.adaptive.valid) {
         const auto nominal=reference_->prepared(s.inspectScale, s.exclusions);
         r.adaptive.coverage=nominal->roiArea?double(out.roiArea)/nominal->roiArea:0;

@@ -1,3 +1,19 @@
+# Optional photometric stage — 2026-12-02
+
+The adapter supplies a default-empty callback after native global brightness
+normalisation and before difference calculation. A bounded, robust thumbnail
+gain/bias fit changes comparison pixels only; raw frames, pose and seam inputs
+remain original. JSON records a per-inspection photometric snapshot.
+[Contract, checks and timing](photometric-2026-12-02.md).
+
+# Optional local feature learning — 2026-12-02
+
+The adapter supplies a standalone learned-comparison callback before native blob/
+score calculation. Feature crops are stored aligned in a separate camera/reference
+store. Features are prepared on save/load and cached; a per-camera OpenCV CPU
+network serves bounded anomalous tiles with a native-detail guard. Empty callbacks
+retain the classic path. [Contract, timing and limits](feature-learning-2026-12-02.md).
+
 # Seam diagnostic snapshot — 2026-11-24
 
 App JSON includes used_params and per-row width-event qualification. C++

@@ -1,3 +1,18 @@
+# Optional photometric hook — 2026-12-02
+
+The local adapter can supply `PhotometricCorrection` after global brightness
+normalisation, before native pixel comparison. Empty preserves the original path.
+Robust fitting, UI and settings are standalone extensions; pose/seam inputs remain
+original. [Contract, checks and limits](../../docs/kb/photometric-2026-12-02.md).
+
+# Optional learned-comparison hook — 2026-12-02
+
+`core/inspector.h/.cpp` accept a default-empty callback for the standalone
+MobileNetV2 normal bank. It executes before native blob/score calculation;
+the empty-hook path retains classic learning. All model, bank, UI and persistence
+logic lives in standalone modules. This intentionally extends the imported source.
+[Design, native regression and limits](../../docs/kb/feature-learning-2026-12-02.md).
+
 # Paired mask is a standalone extension — 2026-11-24
 
 The local adapter now calls src/inspect/seam_pair.cpp for mask ridge, checking
