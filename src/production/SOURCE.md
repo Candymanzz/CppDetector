@@ -1,3 +1,20 @@
+# Optional difference/pose experiment — 2026-12-03
+
+Local `DifferenceComparison` is default-empty and runs after photometry/envelope,
+before native score and samples. `InspectionGeometry` adds opt-in independent
+pose limits; `InspectOutcome` carries comparison/pose completeness and maps.
+Legacy callers retain the old path. This extends the imported core locally,
+without changing upstream provenance. 29 CTest passed, including native parity.
+[Contract, verification and limitations](../../docs/kb/comparison-2026-12-03.md).
+
+# Restored geometric comparison hook — 2026-12-03
+
+Local LearnedComparison now additionally receives const post-photometry gray.
+The legacy feature callback ignores this argument; the canonical geometric bank
+compares it with prepared alternate envelopes. Empty callbacks retain native
+behaviour. This is a standalone extension, not an upstream source revision.
+27 CTest and geometric HTTP passed; see docs/kb/geometric-restore-2026-12-03.md.
+
 # Optional photometric hook — 2026-12-02
 
 The local adapter can supply `PhotometricCorrection` after global brightness

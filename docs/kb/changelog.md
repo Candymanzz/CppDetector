@@ -1,3 +1,44 @@
+# 2026-12-03 — Colour evidence and wider false-positive verification
+
+Added independent colour checkbox/threshold, Lab a/b cache, same-geometry masked
+comparison, native scoring, diagnostics and learning isolation. Replaced fragile
+camera6 high-sensitivity tuning. Original H/current cross detected; shown edge
+frame clears. 69 archive images OK without zones;4 registration failures remain.
+29 CTest passed; timing/colour/accuracy limits recorded.
+[Details](color-comparison-2026-12-03.md).
+
+# 2026-12-03 — Camera6 grey-letter detection settings
+
+Authorised live tuning only: sensitivity0.96, comparison tolerance1px, area20,
+threshold45; paired/budget off. Marked frame rejects62.571, exact unmarked archive
+pair accepts0, twelve additional archive images accept. Other cameras unchanged.
+No algorithm changes; only a portion of the stroke is detected in grayscale.
+[Evidence, rollback and limits](letter-h-tuning-2026-12-03.md).
+
+# 2026-12-03 — Optional coherent comparison, budget and independent pose
+
+Five separate default-off checkboxes, per-camera persistence and diagnostics.
+Paired comparison retains an unpaired cut hidden by native envelope; budget
+overflow returns strict cells and incomplete control. Manufacturing pose limits
+can reject while retaining compensation. Old native/neural/geometric modes remain
+available; paired temporarily bypasses samples. 29 CTest, seven legacy HTTP and
+eight JS suites passed. User config/invalid contours preserved.
+[Implementation, tests, timings and limits](comparison-2026-12-03.md).
+
+# 2026-12-03 — Feature audit; existing ROI mismatch identified
+
+No additional disconnected yesterday's feature found. Seven HTTP/eight JS suites
+pass; real-profile migration fails because ROI exceeds reference size on cameras
+0/2/3/4/5/8/9. Confirmed present before geometric restoration. Profile retained,
+contours not auto-rescaled. [Evidence](feature-audit-2026-12-03.md).
+
+# 2026-12-03 — Restore canonical geometric normal references
+
+Connected remaining modules to CMake, App, Inspector and web; restored pinned
+capture/scope, persistence, post-photometry comparison and mode/eligibility guards.
+27 CTest, geometric HTTP and three JS suites passed. localhost:8081 serves the
+checkbox again; user config preserved. [Details](geometric-restore-2026-12-03.md).
+
 # 2026-12-02 — Optional local lighting compensation
 
 Added bounded, robust local gain/bias correction before native difference,

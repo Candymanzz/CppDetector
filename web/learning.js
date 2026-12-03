@@ -4,15 +4,18 @@ function cancelLearning() {
   if (typeof draw === "function") draw();
 }
 function canLearnFrame(r) {
-  return r && !cur()?.adaptive_roi_enabled && !r.adaptive_roi?.enabled && r.control_complete !== false && r.cam === S.cam && r.ver && !r.defect_injected && r.verdict !== "NO_REFERENCE" && r.learning_bbox;
+  return r && !cur()?.comparison_paired_enabled && !cur()?.comparison_color_enabled && !r.comparison?.learning_bypassed && ((!cur()?.adaptive_roi_enabled && !r.adaptive_roi?.enabled) || (cur()?.geometric_learning_enabled && r.geometric_learning_available)) && r.control_complete !== false && r.cam === S.cam && r.ver && !r.defect_injected && r.verdict !== "NO_REFERENCE" && r.learning_bbox;
 }
 function updateLearningAction(resetInfo = false) {
   const r = S.learningResult, saved = r && S.learnedResult === r;
   $("learnFrame").disabled = !!S.learningSaving || !canLearnFrame(r) || saved;
   $("learnFrame").textContent = S.learningSaving ? "Добавление…" : saved ? "Добавлено в анализ" : "Дообучить";
+  if(cur()?.comparison_paired_enabled||cur()?.comparison_color_enabled||r?.comparison?.learning_bypassed) {
+    $("learnInfo").textContent="Изолированное сравнение: допэталоны и дообучение временно не применяются.";return;
+  }
   if (!S.learningSaving && !saved && (resetInfo || !canLearnFrame(r))) $("learnInfo").textContent = !r
     ? "Сначала проверьте кадр."
-    : r.adaptive_roi?.enabled || cur()?.adaptive_roi_enabled ? "В адаптивном режиме дообучение недоступно."
+    : (r.adaptive_roi?.enabled || cur()?.adaptive_roi_enabled) && !cur()?.geometric_learning_enabled ? "В адаптивном режиме дообучение недоступно."
     : r.defect_injected ? "Тестовый дефект нельзя сохранять как норму."
     : !r.learning_bbox ? "На карте нет аномалий для дообучения."
     : "Участок будет выбран автоматически по карте аномалий с запасом 10 px.";
@@ -32,7 +35,7 @@ async function refreshLearned() {
         try { await api("/api/learning?cam=" + cam + "&id=" + encodeURIComponent(item.id), {method:"DELETE"}); await refreshLearned(); }
         catch(e) { /* api displays error */ }
       };
-      const b=item.bbox;
+      const b=item.scope_bbox||item.bbox;
       row.append(img,el("span","small",(item.active ? "Активен" : "Другой эталон") + " · " + [b.x,b.y,b.width,b.height].join(", ")),del);
       box.append(row);
     }
@@ -61,7 +64,7 @@ $("learnFrame").onclick = async () => {
     draw();
     const saved = await post("/api/learning?cam=" + cam, {version:r.ver});
     if(saved.features?.ready === false) throw new Error("Образец сохранён, но признаки не подготовлены: " + saved.features.error);
-    if(saved.accepted_cases?.[0]?.bbox) {S.learnBox=saved.accepted_cases[0].bbox;draw();}
+    if(saved.accepted_cases?.[0]?.display_bbox||saved.accepted_cases?.[0]?.bbox) {S.learnBox=saved.accepted_cases[0].display_bbox||saved.accepted_cases[0].bbox;draw();}
     if (S.cam === cam && S.learningResult === r) {
       S.learnedResult = r;
       $("learnInfo").textContent = "Выделенный участок сохранён как норма. Повторите проверку кадра.";
@@ -83,17 +86,44 @@ $("learnFrame").onclick = async () => {
 for (const [id,key] of [["learningRobust","learning_robust_enabled"],["learningShadows","learning_shadow_enabled"],["featureLearningEnabled","feature_learning_enabled"],["photometricEnabled","photometric_enabled"]]) {
   $(id).addEventListener("change",async()=>{
     const cam=S.cam,value=$(id).checked;
-    try {await post("/api/camera?cam="+cam,{[key]:value});if(S.cam===cam){cur()[key]=value;$("learningRobust").disabled=!!cur().feature_learning_enabled;$("learningShadows").disabled=!!cur().feature_learning_enabled;S.learningResult=null;S.learnedResult=null;updateLearningAction(true);await refreshLearned();}cancelLearning();toast("Настройка сохранена. Повторите проверку кадра");}
+    try {await post("/api/camera?cam="+cam,{[key]:value});if(S.cam===cam){cur()[key]=value;if(key==="feature_learning_enabled"&&value){cur().comparison_paired_enabled=false;$("comparisonPaired").checked=false;cur().comparison_color_enabled=false;$("comparisonColor").checked=false;cur().geometric_learning_enabled=false;$("geometricLearningEnabled").checked=false;}$("learningRobust").disabled=!!(cur().feature_learning_enabled||cur().geometric_learning_enabled||cur().comparison_paired_enabled||cur().comparison_color_enabled);$("learningShadows").disabled=$("learningRobust").disabled;S.learningResult=null;S.learnedResult=null;updateLearningAction(true);await refreshLearned();}cancelLearning();toast("Настройка сохранена. Повторите проверку кадра");}
     catch(e){if(S.cam===cam)$(id).checked=!!cur()[key];}
   });
 }
 function renderLearningDiagnostics(box,r) {
+  if(r.comparison?.enabled) {
+    const c=r.comparison,details=el("details");
+    details.append(el("summary","small","Ослабление сравнения · "+fmt(c.ms,2)+" мс"));
+    if(c.comparison_color_enabled)details.append(el("p","small","Изменение цвета: "+(c.color_pixels||0)+" пикселей; порог "+fmt(c.comparison_color_threshold,0)+"; "+fmt(c.color_ms,2)+" мс."));
+    details.append(el("p","small","До: "+(c.strict_changed_pixels||0)+"; после: "+(c.final_changed_pixels||0)+"; убрано: "+(c.suppressed_pixels||0)+" пикселей. Подтверждённых участков: "+(c.matched_cells||0)+"; превышений бюджета: "+(c.budget_cells||0)+". Карты до применения образцов нормы."));
+    if(c.status==="budget_exceeded")details.append(el("p","small","Бюджет превышен: ослабление участка отменено, проверка неполная."));
+    if(c.error)details.append(el("p","small",c.error));
+    const names=["Строгое отличие","После ослабления","Убранные пиксели"];
+    for(const map of c.maps||[]) {
+      const figure=el("figure"),img=el("img");img.src=map.url;img.alt=names[map.kind];img.style.maxWidth="100%";
+      figure.append(el("figcaption","small",names[map.kind]),img);details.append(figure);
+    }
+    box.append(details);
+  }
+  if(r.pose_check?.enabled) {
+    const p=r.pose_check;
+    box.append(el("p","small",p.evaluated?(p.reject?"Положение вне допуска изделия; изображение совмещено для сравнения.":"Положение в допуске изделия."):"Недостаточно данных для достоверной оценки положения."));
+  }
   if(r.photometric?.enabled) {
     const d=r.photometric,details=el("details");
     details.append(el("summary","small","Компенсация освещения · "+fmt(d.ms,2)+" мс"));
     const statuses={applied:"Применена",no_change:"Поправка не потребовалась",insufficient_support:"Недостаточно данных; сохранено исходное сравнение",positioning_failed:"Смещение вне допуска; поправка не применена",error:"Ошибка; сохранено исходное сравнение"};
     details.append(el("p","small",(statuses[d.status]||d.status)+"; средняя поправка: "+fmt(d.mean_abs_correction,2)+"; максимальная: "+fmt(d.max_abs_correction,1)+"; среднее отличие: "+fmt(d.mean_error_before,2)+" → "+fmt(d.mean_error_after,2)));
     if(d.error)details.append(el("p","small",d.error));box.append(details);
+  }
+  if(r.comparison?.learning_bypassed) {
+    box.append(el("p","muted small","Образцы нормы временно не применяются: включено изолированное сравнение."));return;
+  }
+  if(r.geometric_learning_enabled) {
+    const details=el("details"),summary=el("summary","small","Геометрические допэталоны · "+fmt(r.learning_ms,1)+" мс");
+    details.append(summary);
+    for(const d of r.learning_diagnostics||[])details.append(el("p","small",(d.id||"Образцы")+": "+d.status+"; убрано пикселей: "+(d.removed_pixels||0)));
+    box.append(details);return;
   }
   if(r.adaptive_roi?.enabled) {box.append(el("p","muted small","Образцы нормы в адаптивном режиме не применяются."));return;}
   if(r.feature_learning_enabled) {

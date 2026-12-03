@@ -1,0 +1,23 @@
+#pragma once
+#include "../production/core/inspector.h"
+
+namespace cd {
+struct ComparisonOptions {
+    bool roiGuard=false, paired=false, budget=false, diagnostics=false, separatePose=false, color=false;
+    double maxSuppressedFraction=.10, searchRadius=96, colorThreshold=8;
+    nlohmann::json toJson() const;
+    std::string apply(const nlohmann::json& j);
+    bool isolated() const {return paired||color;}
+    bool active() const {return roiGuard||paired||budget||diagnostics||color;}
+};
+
+cv::Mat prepareComparisonChroma(const cv::Mat& bgr,cv::Size size);
+cv::Mat compareChroma(const cv::Mat& reference,const cv::Mat& current,const cv::Mat& mask,
+    cv::Size kernel,double colorThreshold,double sensitivity);
+
+// Current/reference are the same post-registration, post-photometry gray images
+// used by the native comparison. All output masks stay inside the checked ROI.
+void compareSurface(const cv::Mat& reference,const cv::Mat& current,const cv::Mat& mask,
+    double scale,const cas::Settings& settings,const ComparisonOptions& options,
+    cv::Mat& diff,cas::InspectOutcome& out,const cv::Mat& colorEvidence={});
+}

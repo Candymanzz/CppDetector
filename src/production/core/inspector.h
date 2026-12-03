@@ -14,11 +14,16 @@ struct InspectionGeometry {
     cv::Mat validReference;
     bool prealigned = false;
     bool allowLearned = true;
+    bool independentPose=false;
+    double searchRadius=96;
 };
 
 constexpr double kUpperCornerSensitivityMultiplier = 1.1;
 
 struct InspectOutcome {
+    bool comparisonComplete=true,poseComplete=true;
+    nlohmann::json comparison={{"enabled",false}},pose={{"enabled",false}};
+    cv::Mat comparisonStrict,comparisonRelaxed,comparisonRemoved;
     nlohmann::json photometric = {{"enabled",false}};
     nlohmann::json learningDiagnostics = nlohmann::json::array();
     double learningMs = 0;
@@ -78,11 +83,12 @@ struct InspectOutcome {
 
 // Throws std::invalid_argument when the frame size differs from the reference size.
 // Standalone experiment hook. Empty retains native learning and scoring exactly.
-using LearnedComparison = std::function<void(const Prepared&, cv::Mat&, cv::Rect, double, const Settings&, InspectOutcome&)>;
+using LearnedComparison = std::function<void(const Prepared&, const cv::Mat&, cv::Mat&, cv::Rect, double, const Settings&, InspectOutcome&)>;
+using DifferenceComparison = std::function<void(const cv::Mat&,const cv::Mat&,const cv::Mat&,double,const Settings&,cv::Mat&,InspectOutcome&)>;
 using PhotometricCorrection = std::function<void(const cv::Mat&,const cv::Mat&,const cv::Mat&,double,cv::Mat&,InspectOutcome&)>;
 InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Settings& s, bool keepVisuals,
                             const InspectionGeometry* geometry = nullptr, const LearnedComparison& learnedComparison = {},
-                            const PhotometricCorrection& photometricCorrection = {});
+                            const PhotometricCorrection& photometricCorrection = {}, const DifferenceComparison& comparison = {});
 
 // Gray-u8 heatmap: anomaly energy gated by the accepted blobs + a soft halo, ROI-masked,
 // at most `maxWidth` wide (0 = work resolution).

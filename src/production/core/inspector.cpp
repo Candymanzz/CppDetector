@@ -96,7 +96,7 @@ ShiftEstimate estimateShift(const AlignmentPrepared& a, const cv::Mat& nativeGra
 
 InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Settings& configured, bool keepVisuals,
                             const InspectionGeometry* geometry, const LearnedComparison& learnedComparison,
-                            const PhotometricCorrection& photometricCorrection) {
+                            const PhotometricCorrection& photometricCorrection,const DifferenceComparison& comparison) {
     TimingPhase algorithmTiming("algorithm_ms");
     const auto tStart = Clock::now();
     if (bgr.empty() || bgr.size() != ref.size()) {
@@ -167,13 +167,24 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
     out.rawShift = estimate.pixels;
     auto applied = estimate.pixels;
     out.shiftLimit = {s.maxAlignmentShiftX, s.maxAlignmentShiftY};
-    if (std::abs(applied.x) > s.maxAlignmentShiftX || std::abs(applied.y) > s.maxAlignmentShiftY) {
+    const bool independent=geometry && geometry->independentPose && !prealigned;
+    const cv::Point2d searchLimit=independent?cv::Point2d(geometry->searchRadius,geometry->searchRadius):out.shiftLimit;
+    bool poseRejected=false;
+    if(independent) {
+        out.poseComplete=estimate.response>=kRejectShiftResponse;
+        poseRejected=out.poseComplete&&(std::abs(applied.x)>s.maxAlignmentShiftX||std::abs(applied.y)>s.maxAlignmentShiftY);
+        out.pose={{"enabled",true},{"evaluated",out.poseComplete},{"reject",poseRejected},{"search_radius_px",geometry->searchRadius},
+            {"shift_px",{applied.x,applied.y}},{"limit_px",{s.maxAlignmentShiftX,s.maxAlignmentShiftY}}};
+    }
+    if (std::abs(applied.x) > searchLimit.x || std::abs(applied.y) > searchLimit.y) {
         if (estimate.response >= kRejectShiftResponse) {
             out.reject = true;
-            out.reason = "shift_exceeded";
+            out.reason = independent?"positioning_search_exceeded":"shift_exceeded";
+            if(independent)out.poseComplete=false;
         }
         applied = cv::Point2d(0, 0);   // a shift this large cannot be compensated reliably
     }
+    if(independent&&!out.poseComplete)out.pose["evaluated"]=false;
     out.shift = applied;
     if (prep->labelEnabled) {
         out.labelEnabled = true;
@@ -237,6 +248,10 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
     } else {
         cur = prep->workSize == bgr.size() ? nativeGray : prepareInspectionGray(bgr, prep->workSize);
     }
+    if(independent && (poseRejected || !out.poseComplete)) {
+        out.reject=s.sensitivity>0;
+        if(out.reason.empty())out.reason=poseRejected?"pose_tolerance_exceeded":"position_unreliable";
+    }
     const cv::Mat curR = cur(region);
     out.alignMs = msSince(tAlign);
     requestTiming.add("align_ms", out.alignMs);
@@ -273,6 +288,7 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
     out.scale = scale;
     out.roiArea = prep->roiArea;
     out.envelopeKernel = kernelSize;
+    if(comparison)comparison(refR,aligned,maskR,scale,s,diff,out);
     out.gain = gain;
     out.refMean = mr[0];
     out.curMean = mc[0];
@@ -326,7 +342,7 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
     }
     if (customLearning) {
         const auto started=Clock::now();
-        learnedComparison(*prep,diff,region,scale,s,out);
+        learnedComparison(*prep,aligned,diff,region,scale,s,out);
         out.learningMs=msSince(started);
         requestTiming.add("learning_ms",out.learningMs);
     } else if (s.learningRobustEnabled && !learnedRegions.empty()) {

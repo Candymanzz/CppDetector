@@ -250,9 +250,12 @@ function fillSelect(sel, frames, selected) {
   if (selected && frames.includes(selected)) sel.value = selected;
 }
 
+const COMPARISON_TOGGLES=[["comparisonRoiGuard","comparison_roi_guard_enabled"],["comparisonPaired","comparison_paired_enabled"],
+  ["comparisonBudget","comparison_budget_enabled"],["comparisonDiagnostics","comparison_diagnostics_enabled"],["poseIndependent","pose_limits_independent_enabled"],["comparisonColor","comparison_color_enabled"]];
 const PARAMS = [
   ["photometric_max_change",0], ["photometric_radius",0],
   ["adaptive_roi_max_motion", 0], ["adaptive_roi_min_coverage", 2],
+  ["comparison_max_suppressed_fraction",2], ["positioning_search_radius_px",0], ["comparison_color_threshold",0],
   ["sensitivity", 2], ["reject_threshold", 2], ["shift_tolerance_x", 0], ["horizontal_shift_tolerance_mm", 2], ["vertical_shift_tolerance_mm", 2], ["learning_search_radius", 0], ["feature_learning_distance",3], ["feature_learning_detail_limit",0], ["feature_learning_max_tiles",0], ["downscale", 2], ["min_blob_area", 0],
 ];
 
@@ -269,16 +272,20 @@ function selectCam(i) {
   fillSelect($("testSelect"), c.frames, c.frames[1] || c.frames[0]);
   $("refName").textContent = c.reference === "upload" ? "загруженный файл" : c.reference || "—";
   PARAMS.forEach(([k, d]) => {
-    const value = k === "shift_tolerance_x" ? Math.min(c.shift_tolerance_x, c.shift_tolerance_y) : c[k];
+    const value = k === "shift_tolerance_x" ? Math.min(c.shift_tolerance_x, c.shift_tolerance_y) : (c[k]??({comparison_max_suppressed_fraction:.10,positioning_search_radius_px:96,comparison_color_threshold:8})[k]);
     $(k).value = value; $("v_" + k).textContent = fmt(value, d);
   });
   $("learningRobust").checked = c.learning_robust_enabled;
   $("learningShadows").checked = c.learning_shadow_enabled;
   $("featureLearningEnabled").checked = !!c.feature_learning_enabled;
   $("photometricEnabled").checked = !!c.photometric_enabled;
-  $("learningRobust").disabled = !!c.feature_learning_enabled;
-  $("learningShadows").disabled = !!c.feature_learning_enabled;
+  $("learningRobust").disabled = !!(c.feature_learning_enabled||c.geometric_learning_enabled||c.comparison_paired_enabled||c.comparison_color_enabled);
+  $("learningShadows").disabled = $("learningRobust").disabled;
   $("adaptiveRoiEnabled").checked = !!c.adaptive_roi_enabled;
+  $("geometricLearningEnabled").checked = !!c.geometric_learning_enabled;
+  for(const [id,key] of COMPARISON_TOGGLES)$(id).checked=!!c[key];
+  const invalid=(c.roi||[]).some(([x,y])=>x<0||y<0||x>=c.width||y>=c.height);
+  $("comparisonRoiWarning").textContent=invalid?"ROI выходит за изображение: исправьте контур перед сохранением настроек.":"";
   S.roi = c.roi.map((p) => p.slice());
   S.exclusions = (c.exclusions || []).map(points => points.map(p => p.slice()));
   if (typeof updateExclusions === "function") updateExclusions();
@@ -928,7 +935,7 @@ $("adaptiveRoiEnabled").addEventListener("change",async()=>{
   const cam=S.cam,value=$("adaptiveRoiEnabled").checked;
   try {
     await post("/api/camera?cam="+cam,{adaptive_roi_enabled:value});
-    if(S.cam===cam){cur().adaptive_roi_enabled=value;S.learningResult=null;updateLearningAction(true);}
+    if(S.cam===cam){cur().adaptive_roi_enabled=value;if(!value){cur().geometric_learning_enabled=false;$("geometricLearningEnabled").checked=false;}S.learningResult=null;updateLearningAction(true);}
     flashSaved();toast("Режим сохранён. Проверьте кадр повторно");
   }catch(e){if(S.cam===cam)$("adaptiveRoiEnabled").checked=!!cur().adaptive_roi_enabled;}
 });
@@ -1391,3 +1398,25 @@ $("runAllTestFiles").addEventListener("click", async () => {
 });
 
 loadTestFiles();
+
+$("geometricLearningEnabled").addEventListener("change",async()=>{
+  const cam=S.cam,enabled=$("geometricLearningEnabled").checked;
+  try {
+    await post("/api/camera?cam="+cam,{geometric_learning_enabled:enabled,...(enabled?{adaptive_roi_enabled:true}:{})});
+    if(S.cam!==cam)return;
+    cur().geometric_learning_enabled=enabled;
+    if(enabled){cur().comparison_paired_enabled=false;$("comparisonPaired").checked=false;cur().comparison_color_enabled=false;$("comparisonColor").checked=false;cur().adaptive_roi_enabled=true;cur().feature_learning_enabled=false;$("adaptiveRoiEnabled").checked=true;$("featureLearningEnabled").checked=false;}
+    $("learningRobust").disabled=!!cur().feature_learning_enabled||enabled;
+    $("learningShadows").disabled=!!cur().feature_learning_enabled||enabled;
+    S.learningResult=null;updateLearningAction(true);await refreshLearned();flashSaved();
+  }catch(e){if(S.cam===cam)$("geometricLearningEnabled").checked=!!cur().geometric_learning_enabled;}
+});
+
+for(const [id,key] of COMPARISON_TOGGLES)$(id).addEventListener("change",async()=>{
+  const cam=S.cam,enabled=$(id).checked;
+  try {
+    await post("/api/camera?cam="+cam,{[key]:enabled});
+    if(S.cam!==cam)return;
+    await reloadState();S.learningResult=null;S.learnedResult=null;updateLearningAction(true);await refreshLearned();flashSaved();
+  }catch(e){if(S.cam===cam)$(id).checked=!!cur()[key];}
+});

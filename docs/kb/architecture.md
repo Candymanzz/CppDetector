@@ -1,3 +1,12 @@
+# Optional colour evidence — 2026-12-03
+
+Inspector prepares/cache reference Lab a/b, and prepares current colour with the
+same native/adaptive alignment and work scale. The existing difference callback
+merges masked colour evidence before native components/score. Photometry does
+not rewrite the colour source; colour and paired isolate normal learning.
+New per-camera default-off flag/threshold, diagnostics and mode transitions.
+Imported core unchanged by this addition. [Contract, checks and limits](color-comparison-2026-12-03.md).
+
 # Optional photometric stage — 2026-12-02
 
 The adapter supplies a default-empty callback after native global brightness
@@ -108,6 +117,17 @@ The camera toolbar owns UI-only per-camera batch snapshots and one pending
 toolbar-request guard. Buttons and shortcuts share handlers; late replies retain
 their original camera identity. The existing backend API is unchanged.
 [Interaction and verification](inspection-header-2026-11-16.md).
+
+# Optional difference comparison and independent pose — 2026-12-03
+
+Default-empty DifferenceComparison runs on actual normalised/post-photometry
+region pixels before native scoring/learning. Local comparison owns ROI-safe
+envelopes, coherent cell translation, suppression budgets and diagnostic maps;
+Inspector/App propagate incomplete comparison/pose. Separate per-camera flags
+keep the legacy path; paired bypasses sample learning. App owns three versioned
+PNG maps, generated only on request for diagnostics. Core InspectionGeometry
+adds an opt-in independent pose limit; adaptive pose is checked by the adapter.
+[Algorithm, conflicts, verification and limits](comparison-2026-12-03.md).
 
 # Core/cache integration — 2026-11-16
 

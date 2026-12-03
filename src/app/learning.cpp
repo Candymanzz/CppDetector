@@ -10,7 +10,8 @@ json App::learnRegion(int cam, const json& body, std::string& err) {
     Cam& c = *cams_[cam];
     std::lock_guard<std::mutex> lock(c.m);
     try {
-        if(c.p.adaptiveRoi.enabled)throw std::invalid_argument("Disable adaptive ROI before learning normal regions");
+        if(c.p.comparison.isolated())throw std::invalid_argument("Normal learning is bypassed in isolated comparison mode");
+        if(c.p.adaptiveRoi.enabled&&!c.p.geometricLearningEnabled)throw std::invalid_argument("Disable adaptive ROI before learning normal regions");
         if (!body.is_object() || !body.contains("version") || !body["version"].is_number_unsigned() ||
             body.at("version").get<uint64_t>() != c.ver || c.inspected.empty() || c.last.value("ver", uint64_t(0)) != c.ver)
             throw std::invalid_argument("Inspection changed; inspect the frame again");
@@ -26,6 +27,23 @@ json App::learnRegion(int cam, const json& body, std::string& err) {
         if (x<0 || y<0 || w<=0 || h<=0 || x>=c.inspected.cols || y>=c.inspected.rows ||
             w>c.inspected.cols-x || h>c.inspected.rows-y) throw std::invalid_argument("Region outside frame");
         cv::Rect box(x,y,w,h);
+        if(c.p.geometricLearningEnabled) {
+            if(!c.last.value("control_complete",false)||!c.last.value("geometric_learning_available",false)||c.geometricImage.empty()||c.geometricValid.empty()||c.geometricMask.empty())
+                throw std::invalid_argument("No complete pinned geometric inspection; inspect again");
+            cv::Mat scope=cv::Mat::zeros(c.inspected.size(),CV_8U);
+            if(body.contains("bbox")) {
+                cv::Mat selected=cv::Mat::zeros(c.inspected.size(),CV_8U);selected(box).setTo(255);
+                cv::remap(selected,scope,c.geometricMapX,c.geometricMapY,cv::INTER_NEAREST,cv::BORDER_CONSTANT);
+            } else if(!c.geometricAutoBox.empty())scope(c.geometricAutoBox).setTo(255);
+            scope &= c.geometricMask;scope &= c.geometricValid;
+            if(!cv::countNonZero(scope))throw std::invalid_argument("No checked canonical area to accept");
+            const auto source=cas::Reference(c.ref).fingerprint()+":"+cas::Reference(c.geometricImage).fingerprint()+":"+cas::Reference(c.geometricValid).fingerprint()+":"+cas::Reference(scope).fingerprint();
+            auto& store=geometricStore();store.setReference(c.product,c.ref);
+            auto item=store.add(c.product,c.geometricImage,c.geometricValid,scope,source);
+            item["display_bbox"]=b;
+            auto prepared=c.insp.setGeometricLearned(store.active(c.product));
+            return {{"saved",true},{"accepted_cases",json::array({item})},{"geometric",prepared}};
+        }
         cv::Mat pixels=c.inspected;
         auto& store=c.p.featureLearning.enabled?featureStore():learning_;
         if(c.p.featureLearning.enabled) {
@@ -52,6 +70,7 @@ json App::learnRegion(int cam, const json& body, std::string& err) {
 json App::learnedCases(int cam) {
     if (!validCam(cam)) return json::array();
     Cam& c=*cams_[cam]; std::lock_guard<std::mutex> lock(c.m);
+    if(c.p.geometricLearningEnabled) {auto& store=geometricStore();if(!c.ref.empty())store.setReference(c.product,c.ref);return store.cases(c.product);}
     auto& store=c.p.featureLearning.enabled?featureStore():learning_;
     auto cases=store.learnedCases(c.product);
     const auto fingerprint=c.ref.empty()?std::string{}:cas::Reference(c.ref).fingerprint();
@@ -62,6 +81,11 @@ bool App::deleteLearned(int cam,const std::string& id,std::string& err) {
     if (!validCam(cam) || id.empty()) { err="bad camera or case id"; return false; }
     Cam& c=*cams_[cam]; std::lock_guard<std::mutex> lock(c.m);
     try {
+        if(c.p.geometricLearningEnabled) {
+            auto& store=geometricStore();
+            if(!store.remove(c.product,id)){err="case not found";return false;}
+            c.insp.setGeometricLearned(store.active(c.product));return true;
+        }
         auto& store=c.p.featureLearning.enabled?featureStore():learning_;
         bool found=false;
         for(const auto& item:store.learnedCases(c.product)) if(item.at("id")==id) found=true;
@@ -75,6 +99,7 @@ bool App::deleteLearned(int cam,const std::string& id,std::string& err) {
 bool App::learnedImage(int cam,const std::string& id,std::vector<uchar>& out) {
     if(!validCam(cam)) return false;
     Cam& c=*cams_[cam]; std::lock_guard<std::mutex> lock(c.m);
+    if(c.p.geometricLearningEnabled){const auto img=geometricStore().image(c.product,id);return !img.empty()&&cv::imencode(".jpg",img,out);}
     auto& store=c.p.featureLearning.enabled?featureStore():learning_;
     for(const auto& item:store.learnedCases(c.product)) if(item.at("id")==id) {
         auto img=store.learnedImage(id); return !img.empty() && cv::imencode(".jpg",img,out);
@@ -86,4 +111,11 @@ bool App::inspectedJpeg(int cam,uint64_t version,std::vector<uchar>& out) {
     Cam& c=*cams_[cam];std::lock_guard<std::mutex> lock(c.m);
     return version==c.ver && !c.inspected.empty() && cv::imencode(".jpg",c.inspected,out);
 }
+bool App::comparisonMapPng(int cam,uint64_t version,int kind,std::vector<uchar>& out) {
+    if(!validCam(cam)||kind<0||kind>=3)return false;
+    auto& c=*cams_[cam];std::lock_guard<std::mutex> lock(c.m);
+    if(version!=c.ver||c.last.value("ver",uint64_t(0))!=c.ver||c.comparisonMaps[kind].empty())return false;
+    out=c.comparisonMaps[kind];return true;
+}
+
 }

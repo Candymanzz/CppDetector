@@ -8,11 +8,14 @@
 namespace cd {
 
 void Inspector::setReference(const cv::Mat& bgr, const std::vector<cv::Point>& roi, const InspectParams& params) {
+    referenceParams_=params;
     featureEnabled_=params.featureLearning.enabled;
     seamReference_.reset();seamReferenceReason_="seam_reference_required";
     adaptiveReference_.reset();
+    referenceChroma_.release();
     if (bgr.empty()) { reference_.reset(); return; }
     reference_ = std::make_shared<cas::Reference>(bgr.clone());
+    if(params.comparison.color)referenceChroma_=prepareComparisonChroma(bgr,bgr.size());
     cas::NormPolygon normalised;
     for (const auto& p : roi)
         normalised.emplace_back(p.x / double(std::max(1, bgr.cols - 1)),
@@ -90,6 +93,7 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
     }
     auto& out = r.native;
     cas::InspectionGeometry geometry;
+    geometry.independentPose=p.comparison.separatePose;geometry.searchRadius=p.comparison.searchRadius;
     cv::Mat inspectionImage=bgr;
     if (p.adaptiveRoi.enabled && reference_->prepared(1, s.exclusions)->roiArea>0) {
         auto features=adaptiveReference_;
@@ -105,15 +109,46 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
     }
     cas::LearnedComparison featureComparison;
     if(p.featureLearning.enabled && !p.adaptiveRoi.enabled)
-        featureComparison=[&](const cas::Prepared& prepared,cv::Mat& diff,cv::Rect region,double scale,const cas::Settings& settings,cas::InspectOutcome& result) {
+        featureComparison=[&](const cas::Prepared& prepared,const cv::Mat&,cv::Mat& diff,cv::Rect region,double scale,const cas::Settings& settings,cas::InspectOutcome& result) {
             featureLearning_->compare(bgr,prepared,diff,region,scale,p.featureLearning,settings,result);
         };
+    if(p.geometricLearningEnabled && r.adaptive.valid) {
+        geometry.allowLearned=true; // the canonical callback replaces legacy camera-space learning
+        featureComparison=[&](const cas::Prepared& prepared,const cv::Mat& current,cv::Mat& diff,cv::Rect region,double scale,const cas::Settings& settings,cas::InspectOutcome& result) {
+            geometricLearning_->compare(prepared,current,diff,region,scale,settings,result);
+        };
+    }
     cas::PhotometricCorrection photometric;
     if(p.photometric.enabled)photometric=[&](const cv::Mat& reference,const cv::Mat& current,const cv::Mat& mask,double scale,cv::Mat& corrected,cas::InspectOutcome& result) {
-        if(result.reason=="shift_exceeded")result.photometric={{"enabled",true},{"status","positioning_failed"},{"ms",0}};
+        if(result.reason=="shift_exceeded"||result.reason=="positioning_search_exceeded")result.photometric={{"enabled",true},{"status","positioning_failed"},{"ms",0}};
         else result.photometric=correctLocalLighting(reference,current,mask,scale,p.photometric,corrected);
     };
-    out = cas::inspectFrame(*reference_, inspectionImage, s, true,r.adaptive.valid?&geometry:nullptr,featureComparison,photometric);
+    cas::DifferenceComparison comparison;
+    if(p.comparison.active())comparison=[&](const cv::Mat& ref,const cv::Mat& current,const cv::Mat& mask,double scale,
+        const cas::Settings& settings,cv::Mat& diff,cas::InspectOutcome& result){
+            const auto start=std::chrono::steady_clock::now();cv::Mat color;std::string colorError;
+            if(p.comparison.color)try {
+                cv::Mat input=inspectionImage;
+                const auto work=result.workSize;
+                if(std::abs(result.shift.x*work.width/input.cols)>=.15||std::abs(result.shift.y*work.height/input.rows)>=.15) {
+                    cv::Mat warped;cv::warpAffine(input,warped,cv::Matx23d(1,0,-result.shift.x,0,1,-result.shift.y),input.size(),cv::INTER_LINEAR,cv::BORDER_REPLICATE);input=warped;
+                }
+                const cv::Mat referenceColor=referenceChroma_.size()==work?referenceChroma_:prepareComparisonChroma(reference_->bgr(),work);
+                const auto currentColor=prepareComparisonChroma(input,work);
+                color=compareChroma(referenceColor(result.region),currentColor(result.region),mask,result.envelopeKernel,p.comparison.colorThreshold,settings.sensitivity);
+            }catch(const std::exception& e){colorError=e.what();}
+            const double colorMs=p.comparison.color?std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count():0.;
+            compareSurface(ref,current,mask,scale,settings,p.comparison,diff,result,color);
+            result.comparison["color_ms"]=colorMs;result.comparison["ms"]=result.comparison["ms"].get<double>()+colorMs;
+            if(!colorError.empty()) {
+                result.comparisonComplete=false;result.reject=settings.sensitivity>0;
+                if(result.reason.empty())result.reason="color_comparison_error";
+                result.comparison["status"]="error";result.comparison["error"]=colorError;
+            }
+        };
+    if(p.comparison.isolated()){geometry.allowLearned=false;featureComparison={};}
+    const bool needsGeometry=r.adaptive.valid||p.comparison.separatePose||p.comparison.isolated();
+    out = cas::inspectFrame(*reference_, inspectionImage, s, true,needsGeometry?&geometry:nullptr,featureComparison,photometric,comparison);
     if(r.adaptive.valid) {
         const auto nominal=reference_->prepared(s.inspectScale, s.exclusions);
         r.adaptive.coverage=nominal->roiArea?double(out.roiArea)/nominal->roiArea:0;
@@ -126,8 +161,17 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
         const auto shift=r.adaptive.toCurrent(centre)-centre;
         out.rawShift=out.shift=cv::Point2d(shift);
         out.shiftLimit={p.adaptiveRoi.maxMotion,p.adaptiveRoi.maxMotion};
+        if(p.comparison.separatePose) {
+            const bool rejected=std::abs(shift.x)>s.maxAlignmentShiftX||std::abs(shift.y)>s.maxAlignmentShiftY;
+            out.shiftLimit={s.maxAlignmentShiftX,s.maxAlignmentShiftY};
+            out.pose={{"enabled",true},{"evaluated",true},{"reject",rejected},{"search_radius_px",p.adaptiveRoi.maxMotion},
+                {"shift_px",{shift.x,shift.y}},{"limit_px",{s.maxAlignmentShiftX,s.maxAlignmentShiftY}}};
+            if(rejected&&s.sensitivity>0){out.reject=true;if(out.reason.empty())out.reason="pose_tolerance_exceeded";}
+        }
         out.alignMs+=r.adaptive.ms;out.totalMs+=r.adaptive.ms;
     }
+    if(r.adaptive.valid)r.geometricAcceptanceMask=reference_->prepared(1,s.exclusions)->roiMask;
+    r.controlComplete=r.controlComplete&&out.comparisonComplete&&out.poseComplete;
     r.learningDiagnostics = out.learningDiagnostics;
     r.learningMs = out.learningMs;
 

@@ -1,9 +1,11 @@
 #pragma once
 #include "decision_log.h"
+#include "geometric_store.h"
 #include "../production/service/service.h"
 #include "../inspect/inspector.h"
 #include "../inspect/seam.h"
 #include <atomic>
+#include <array>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -37,6 +39,7 @@ public:
     bool deleteLearned(int cam, const std::string& id, std::string& err);
     bool learnedImage(int cam, const std::string& id, std::vector<uchar>& out);
     bool inspectedJpeg(int cam, uint64_t version, std::vector<uchar>& out);
+    bool comparisonMapPng(int cam,uint64_t version,int kind,std::vector<uchar>& out);
     bool seamMaskPng(int cam, uint64_t version, std::vector<uchar>& out);
     bool confirmSeamReference(int cam,json& result,std::string& error);
     json inspectAll(int cam, bool defect, std::string& err);
@@ -56,6 +59,8 @@ private:
         std::vector<std::string> frames;
         std::string refName;          // frame folder name or "upload"
         cv::Mat ref, inspected;
+        cv::Mat geometricImage,geometricValid,geometricMask,geometricMapX,geometricMapY;
+        cv::Rect geometricAutoBox;
         std::string product;
         std::vector<cv::Point> roi;
         InspectParams p;
@@ -75,6 +80,7 @@ private:
         json last;
         std::vector<uchar> overlay;
         std::vector<uchar> seamMask;
+        std::array<std::vector<uchar>,3> comparisonMaps;
         uint64_t ver = 0;
         size_t cursor = 0;
         int64_t lastRejectSaveMs = 0;
@@ -87,6 +93,7 @@ private:
                        const std::string& source, bool defect, bool keepOverlay = true);
     void rebuild(Cam& c);
     cas::Service& featureStore();
+    GeometricStore& geometricStore();
     void save();
     void load();
     void tick();
@@ -97,6 +104,8 @@ private:
     cas::Service learning_;
     std::mutex featureStoreMutex_;
     std::unique_ptr<cas::Service> featureLearning_;
+    std::mutex geometricStoreMutex_;
+    std::unique_ptr<GeometricStore> geometricLearning_;
     DecisionLog log_;
     std::unique_ptr<Cam> cams_[kCameras];
     std::mutex saveM_;

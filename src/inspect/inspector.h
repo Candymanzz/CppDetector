@@ -6,6 +6,8 @@
 #include "seam_reference.h"
 #include "feature_learning.h"
 #include "photometric.h"
+#include "geometric_learning.h"
+#include "comparison.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -20,6 +22,8 @@ struct InspectParams : cas::Settings {
     double downscale = 1.0;        // native inspect_scale
     LearningOptions learning;
     FeatureLearningOptions featureLearning;
+    bool geometricLearningEnabled=false;
+    ComparisonOptions comparison;
     PhotometricOptions photometric;
     bool labelTrackingEnabled = true; // keeps the confirmed outline when temporarily disabled
     std::vector<cv::Point> labelOutline; // confirmed label boundary in reference pixels
@@ -27,6 +31,15 @@ struct InspectParams : cas::Settings {
     AdaptiveRoiOptions adaptiveRoi;
     std::vector<std::vector<cv::Point>> exclusions; // camera/reference pixel coordinates
 
+    cas::Settings nativeSettingsWithExclusions(cv::Size size) const {
+        auto s=nativeSettings();s.exclusions.clear();
+        for(const auto& polygon:exclusions) {
+            cas::NormPolygon points;
+            for(const auto& q:polygon)points.emplace_back(q.x/double(std::max(1,size.width-1)),q.y/double(std::max(1,size.height-1)));
+            s.exclusions.push_back(std::move(points));
+        }
+        return s;
+    }
     cas::Settings nativeSettings() const {
         cas::Settings s = *this;
         s.threshold = rejectThreshold / 100.0;
@@ -62,6 +75,7 @@ struct InspectResult {
     SeamResult seam;               // native two-endpoint seam result adapted only for the local UI
     bool controlComplete = true;
     AdaptiveRoiResult adaptive;
+    cv::Mat geometricAcceptanceMask;
 };
 
 class Inspector {
@@ -76,13 +90,19 @@ public:
         featureLearning_->setCases(std::move(regions));
         return featureEnabled_ && hasReference() ? featureLearning_->prepare(reference_->size()) : nlohmann::json::object();
     }
+    nlohmann::json setGeometricLearned(const std::vector<GeometricCase>& cases) {
+        return reference_?geometricLearning_->prepare(*reference_,cases,referenceParams_.nativeSettingsWithExclusions(reference_->size()),referenceParams_.photometric):nlohmann::json::object();
+    }
     bool hasReference() const { return reference_ && !reference_->bgr().empty(); }
 private:
     std::shared_ptr<cas::Reference> reference_;
+    cv::Mat referenceChroma_;
     std::shared_ptr<const SeamReference> seamReference_;
     std::string seamReferenceReason_;
     std::shared_ptr<const AdaptiveRoiReference> adaptiveReference_;
     std::shared_ptr<FeatureLearning> featureLearning_ = std::make_shared<FeatureLearning>();
     bool featureEnabled_ = false;
+    InspectParams referenceParams_;
+    std::shared_ptr<GeometricLearning> geometricLearning_=std::make_shared<GeometricLearning>();
 };
 }

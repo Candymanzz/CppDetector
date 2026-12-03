@@ -1,3 +1,12 @@
+# Optional chromatic difference — 2026-12-03
+
+Default-off Lab a/b comparison detects near-equal-luminance colour changes after
+the existing geometry, using a masked X/Y envelope and explicit chroma threshold.
+Evidence reaches the native blob/area score and cannot be removed by luminance
+relaxation; colour mode bypasses normal samples. Camera6 grayscale sensitivity
+was reduced after a full-series false-edge check. This does not certify unseen
+defects or colour constancy. [Details and measured outcomes](color-comparison-2026-12-03.md).
+
 # Separate width from geometric deviation — 2026-11-24
 
 Detection and rejection formulas are unchanged. rowWidthReject / width_reject

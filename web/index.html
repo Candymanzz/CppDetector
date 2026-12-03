@@ -61,7 +61,8 @@
         <div id="viewerSummary" class="viewer-summary" role="status" aria-live="polite" hidden></div>
       </div>
 
-      <aside class="side" tabindex="0" aria-label="Настройки камеры; прокрутка меню">
+      <aside class="side" tabindex="0" aria-label="Настройки камеры; прокрутка меню" style="
+    width: 554px;">
         <div class="card">
           <h2>Эталон камеры</h2>
           <div class="row"><span id="refName" class="mono">—</span></div>
@@ -95,6 +96,27 @@
         </div>
 
         <div class="card">
+          <h2>Экспериментальное сравнение</h2>
+            <label class="check"><input type="checkbox" id="comparisonColor"> Дополнительно проверять изменение цвета</label>
+            <div class="param"><label>Порог изменения цвета <b id="v_comparison_color_threshold"></b></label>
+              <input type="range" id="comparison_color_threshold" min="2" max="40" step="1"></div>
+            <p class="muted small">Помогает находить серые штрихи на цветном фоне при близкой яркости. Больше порог — меньше чувствительность к цвету. Использует текущее выравнивание и ослабление сравнения. Допэталоны и дообучение временно не применяются.</p>
+          <label class="check"><input type="checkbox" id="comparisonRoiGuard"> Не брать фон вне ROI для ослабления</label>
+          <label class="check"><input type="checkbox" id="comparisonPaired"> Ослаблять только подтверждённые локальные смещения</label>
+          <p class="muted small">Вместо свободного диапазона яркостей ищется одно небольшое смещение на участок. Нужны баланс светлых/тёмных изменений и подтверждение в нескольких частях участка. Неподтверждённое отличие остаётся. При включении допэталоны и дообучение временно не применяются; данные сохраняются.</p>
+          <label class="check"><input type="checkbox" id="comparisonBudget"> Ограничивать ослабление локальным бюджетом</label>
+          <div class="param"><label>Макс. доля подавленных пикселей участка <b id="v_comparison_max_suppressed_fraction"></b></label>
+            <input type="range" id="comparison_max_suppressed_fraction" min="0" max="1" step="0.01"></div>
+          <p class="muted small">0.10 = 10% проверяемых пикселей локального участка. При превышении возвращается строгое сравнение этого участка и признак неполной проверки. Лимит сам по себе не отличает порез от смещения.</p>
+          <label class="check"><input type="checkbox" id="comparisonDiagnostics"> Показывать карты до/после ослабления и убранных пикселей</label>
+          <label class="check"><input type="checkbox" id="poseIndependent"> Разделять поиск положения и допуски изделия</label>
+          <div class="param"><label>Диапазон поиска положения, px <b id="v_positioning_search_radius_px"></b></label>
+            <input type="range" id="positioning_search_radius_px" min="8" max="240" step="1"></div>
+          <p class="muted small">Положение компенсируется для сравнения, а превышение допусков проворота/вертикального смещения даёт отдельный брак. При адаптивном ROI диапазон поиска задаётся его пределом перемещения. Все экспериментальные галочки изначально выключены.</p>
+          <p id="comparisonRoiWarning" class="muted small"></p>
+        </div>
+
+        <div class="card">
           <h2>Адаптивный ROI</h2>
           <label class="check"><input type="checkbox" id="adaptiveRoiEnabled"> Следовать за знакомой поверхностью</label>
           <div class="param"><label>Макс. перемещение поверхности, px <b id="v_adaptive_roi_max_motion"></b></label>
@@ -102,7 +124,7 @@
           <div class="param"><label>Мин. доля проверенного ROI <b id="v_adaptive_roi_min_coverage"></b></label>
             <input type="range" id="adaptive_roi_min_coverage" min="0.5" max="1" step="0.01"></div>
           <p class="muted small">Зелёный контур — знакомая поверхность на текущем кадре, жёлтый — исходный ROI. Серым отмечена непроверяемая часть. При потере сопоставления или малом покрытии: «Контроль не выполнен». Предел перемещения здесь заменяет прежний предел X/Y; допуски сравнения сохраняются.</p>
-          <p class="muted small">Режим экспериментальный. В нём образцы нормы не применяются и дообучение недоступно. Нужны различимые детали печати по всей области.</p>
+          <p class="muted small">Для дообучения включите «Геометрические допэталоны по адаптивному ROI» ниже. Прежние и нейросетевые образцы в адаптивном режиме не применяются. Нужны различимые детали печати по всей области.</p>
         </div>
         <div class="card">
           <h2>Локальная компенсация освещения</h2>
@@ -115,6 +137,8 @@
         </div>
         <div class="card">
           <h2>Дополнительные образцы нормы</h2>
+          <label class="check"><input type="checkbox" id="geometricLearningEnabled"> Геометрические допэталоны по адаптивному ROI</label>
+          <p class="muted small">Образец сохраняется вместе с геометрией полного кадра и применяется в координатах основного эталона. Включает адаптивный ROI и отключает MobileNetV2. Для сохранения используйте «Дообучить» после полной проверки кадра.</p>
           <label class="check"><input type="checkbox" id="featureLearningEnabled"> MobileNetV2: локальные признаки нормы (эксперимент)</label>
           <p class="muted small">У нового режима свой список образцов. Подтвердите несколько годных вариантов одной зоны. Для каждого участка банк использует до четырёх последних примеров. Сравниваются фиксированные участки с окружением; изменение формы красного пятна само по себе не мешает применению нормы. Точность на реальном браке требует проверки.</p>
           <div class="param"><label>Допустимое отличие признаков <b id="v_feature_learning_distance"></b></label>
@@ -277,8 +301,8 @@
   </section>
 </main>
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?engine=photometric-20261202"></script>
-<script src="learning.js?engine=photometric-20261202"></script>
+<script src="app.js?engine=color-20261203"></script>
+<script src="learning.js?engine=color-20261203"></script>
 <script src="exclusions.js?engine=eefefce4-exclusions-v1"></script>
 <script src="unwrap-core.js?v=quality-20261119"></script>
 <script src="unwrap-inspection.js?v=quality-20261119"></script>

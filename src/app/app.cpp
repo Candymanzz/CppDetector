@@ -31,6 +31,8 @@ static json paramsToJson(const InspectParams& p) {
     j["photometric_enabled"] = p.photometric.enabled;
     j["photometric_max_change"] = p.photometric.maxChange;
     j["photometric_radius"] = p.photometric.radius;
+    j.update(p.comparison.toJson());
+    j["geometric_learning_enabled"]=p.geometricLearningEnabled;
     j["feature_learning_enabled"] = p.featureLearning.enabled;
     j["feature_learning_distance"] = p.featureLearning.distance;
     j["feature_learning_detail_limit"] = p.featureLearning.detailLimit;
@@ -107,6 +109,21 @@ static bool applyParams(const json& b, InspectParams& p, std::string& err, int c
         if(!std::isfinite(value)||value<(motion?8.:.5)||value>(motion?240.:1.)){err=std::string("bad value for ")+key;return false;}
         (motion?p.adaptiveRoi.maxMotion:p.adaptiveRoi.minCoverage)=value;
     }
+    patch.erase("geometric_learning_enabled");
+    if(b.contains("geometric_learning_enabled")) {
+        if(!b["geometric_learning_enabled"].is_boolean()){err="geometric_learning_enabled must be boolean";return false;}
+        p.geometricLearningEnabled=b["geometric_learning_enabled"].get<bool>();
+        if(p.geometricLearningEnabled && b.value("feature_learning_enabled",false)){err="Geometric and neural learning are mutually exclusive";return false;}
+        if(p.geometricLearningEnabled){if(!p.adaptiveRoi.enabled){err="Enable adaptive ROI for geometric learning";return false;}p.featureLearning.enabled=false;}
+    } else if(b.value("feature_learning_enabled",false))p.geometricLearningEnabled=false;
+    if(b.contains("adaptive_roi_enabled")&&!p.adaptiveRoi.enabled)p.geometricLearningEnabled=false;
+    const auto comparisonFields=p.comparison.toJson();
+    for(auto it=comparisonFields.begin();it!=comparisonFields.end();++it)patch.erase(it.key());
+    err=p.comparison.apply(b);if(!err.empty())return false;
+    if(b.value("comparison_paired_enabled",false)||b.value("comparison_color_enabled",false)) {
+        if(b.value("geometric_learning_enabled",false)||b.value("feature_learning_enabled",false)){err="Choose isolated comparison or additional normal samples";return false;}
+        p.geometricLearningEnabled=false;p.featureLearning.enabled=false;
+    } else if(b.value("geometric_learning_enabled",false)||b.value("feature_learning_enabled",false)){p.comparison.paired=false;p.comparison.color=false;}
     patch.erase("seam"); // Local seam coordinates are original pixels, parsed separately below.
     if (b.contains("reject_threshold")) {
         if (!b["reject_threshold"].is_number()) { err = "bad value for reject_threshold"; return false; }
@@ -280,14 +297,26 @@ cas::Service& App::featureStore() {
     return *featureLearning_;
 }
 
+GeometricStore& App::geometricStore() {
+    std::lock_guard<std::mutex> lock(geometricStoreMutex_);
+    if(!geometricLearning_)geometricLearning_=std::make_unique<GeometricStore>(cfgPath_.parent_path()/(cfgPath_.stem().string()+"_geometric_learning"));
+    return *geometricLearning_;
+}
+
 void App::rebuild(Cam& c) {
     c.inspected.release();
+    c.geometricImage.release();c.geometricValid.release();c.geometricMask.release();c.geometricMapX.release();c.geometricMapY.release();c.geometricAutoBox={};
+    for(auto& image:c.comparisonMaps)image.clear();
     c.overlay.clear();c.seamMask.clear();c.last=json::object();++c.ver;
     if (!c.ref.empty()) {
         c.insp.setReference(c.ref, c.roi, c.p);
         c.insp.configureSeamReference(c.seam);
         learning_.setReference(c.product, c.ref);
         c.insp.setLearned(learning_.reference(c.product)->learned());
+        if(c.p.geometricLearningEnabled) {
+            auto& store=geometricStore();store.setReference(c.product,c.ref);
+            c.insp.setGeometricLearned(store.active(c.product));
+        }
         if(c.p.featureLearning.enabled) {
             auto& features=featureStore();features.setReference(c.product,c.ref);
             c.insp.setFeatureLearned(features.reference(c.product)->learned());
@@ -762,13 +791,16 @@ json App::inspectLocked(Cam& c, int id, const cv::Mat& imgIn, const std::string&
         {"min_coverage",c.p.adaptiveRoi.minCoverage},{"max_motion_px",c.p.adaptiveRoi.maxMotion},
         {"features",r.adaptive.features},{"tracked",r.adaptive.tracked},{"inliers",r.adaptive.inliers},
         {"residual_px",r.adaptive.residual},{"ms",r.adaptive.ms},{"model",r.adaptive.model},
-        {"learning_enabled",!c.p.adaptiveRoi.enabled}};
+        {"learning_enabled",!c.p.adaptiveRoi.enabled||c.p.geometricLearningEnabled}};
     j["anomaly_score"] = r.native.anomalyScore;
-    j["learning_engine"] = c.p.featureLearning.enabled ? "mobilenetv2-local-v1" : (c.p.learning.robust ? "robust-v2" : "native-52aa31ea");
+    j["geometric_learning_enabled"]=c.p.geometricLearningEnabled;
+    j["geometric_learning_available"]=c.p.geometricLearningEnabled&&r.adaptive.valid&&r.controlComplete;
+    j["learning_engine"] = c.p.geometricLearningEnabled ? "geometric-reference-v1" : c.p.featureLearning.enabled ? "mobilenetv2-local-v1" : (c.p.learning.robust ? "robust-v2" : "native-52aa31ea");
     j["feature_learning_enabled"] = c.p.featureLearning.enabled;
     j["learning_diagnostics"] = r.learningDiagnostics;
     j["learning_ms"] = r.learningMs;
     j["photometric"] = r.native.photometric;
+    j["comparison"]=r.native.comparison;j["pose_check"]=r.native.pose;
     j["learning_robust_enabled"] = c.p.learning.robust;
     j["raw_anomaly_score"] = r.native.rawAnomalyScore;
     j["learned_normal_matches_count"] = r.native.matchedCaseIds.size();
@@ -863,10 +895,32 @@ json App::inspectLocked(Cam& c, int id, const cv::Mat& imgIn, const std::string&
 
     if (keepOverlay) {
         c.inspected = img.clone();
+        c.geometricImage.release();c.geometricValid.release();c.geometricMask.release();c.geometricMapX.release();c.geometricMapY.release();c.geometricAutoBox={};
+        if(c.p.geometricLearningEnabled&&r.adaptive.valid&&r.controlComplete&&!defect) {
+            c.geometricImage=r.adaptive.aligned.clone();c.geometricValid=r.adaptive.validReference.clone();
+            c.geometricMask=r.geometricAcceptanceMask.clone();c.geometricMapX=r.adaptive.mapX.clone();c.geometricMapY=r.adaptive.mapY.clone();
+            cv::Mat canonical=cas::fullMask(r.native),native;
+            cv::resize(canonical,native,img.size(),0,0,cv::INTER_NEAREST);
+            auto box=cv::boundingRect(native);
+            if(!box.empty())c.geometricAutoBox=(box+cv::Size(20,20)-cv::Point(10,10))&cv::Rect({},img.size());
+        }
         c.seamMask.clear();
         if(!sr.maskPreview.empty())cv::imencode(".png",sr.maskPreview,c.seamMask);
         c.overlay = renderOverlay(img, r, c.roi, c.seam, sr, c.edge, er);
         j["ver"] = ++c.ver;
+        for(auto& image:c.comparisonMaps)image.clear();
+        if(c.p.comparison.diagnostics) {
+            const std::array<cv::Mat,3> maps{r.native.comparisonStrict,r.native.comparisonRelaxed,r.native.comparisonRemoved};
+            j["comparison"]["maps"]=json::array();
+            for(int i=0;i<3;++i)if(!maps[i].empty()) {
+                cv::Mat canvas=cv::Mat::zeros(r.native.workSize,CV_8U),source;
+                maps[i].copyTo(canvas(r.native.region));cv::resize(canvas,source,img.size(),0,0,cv::INTER_NEAREST);
+                if(r.adaptive.valid)source=r.adaptive.toCurrentImage(source,cv::INTER_NEAREST);
+                if(source.cols>512)cv::resize(source,source,{512,std::max(1,cvRound(source.rows*512./source.cols))},0,0,cv::INTER_AREA);
+                cv::imencode(".png",source,c.comparisonMaps[i]);
+                j["comparison"]["maps"].push_back({{"kind",i},{"url","/api/comparison_map?cam="+std::to_string(id)+"&version="+std::to_string(c.ver)+"&kind="+std::to_string(i)}});
+            }
+        }
         // Legacy polyline/edge debug files do not describe the native seam calculation; keep JSON diagnostics.
     }
     c.last = j;

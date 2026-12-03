@@ -81,6 +81,12 @@ void registerRoutes(httplib::Server& svr, App& app) {
         if(!app.seamMaskPng(intParam(req,"cam"),version,out))return sendError(res,"seam mask unavailable or inspection changed",409);
         res.set_header("Cache-Control","no-store");res.set_content(reinterpret_cast<const char*>(out.data()),out.size(),"image/png");
     });
+    svr.Get("/api/comparison_map",[&](const httplib::Request& req,httplib::Response& res){
+        uint64_t version=0;try{version=std::stoull(req.get_param_value("version"));}catch(...){}
+        std::vector<uchar> image;
+        if(!app.comparisonMapPng(intParam(req,"cam"),version,intParam(req,"kind"),image))return sendError(res,"comparison map unavailable or stale",409);
+        res.set_header("Cache-Control","no-store");res.set_content(reinterpret_cast<const char*>(image.data()),image.size(),"image/png");
+    });
     svr.Get("/api/state", [&](const httplib::Request&, httplib::Response& res) { sendJson(res, app.state()); });
     svr.Get("/api/status", [&](const httplib::Request&, httplib::Response& res) { sendJson(res, app.status()); });
 

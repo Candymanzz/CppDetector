@@ -16,7 +16,7 @@ target_include_directories(production_core PUBLIC src/production)
 target_link_libraries(production_core PUBLIC opencv_core opencv_imgproc opencv_imgcodecs opencv_video
   nlohmann_json::nlohmann_json Threads::Threads)
 
-add_library(local_inspection STATIC src/inspect/inspector.cpp src/inspect/photometric.cpp src/inspect/feature_learning.cpp src/inspect/seam_mask.cpp src/inspect/seam_pair.cpp src/inspect/seam_reference.cpp src/inspect/adaptive_roi.cpp src/inspect/auto_roi.cpp src/inspect/learning_matcher.cpp
+add_library(local_inspection STATIC src/inspect/comparison.cpp src/inspect/inspector.cpp src/inspect/photometric.cpp src/inspect/geometric_learning.cpp src/app/geometric_store.cpp src/inspect/feature_learning.cpp src/inspect/seam_mask.cpp src/inspect/seam_pair.cpp src/inspect/seam_reference.cpp src/inspect/adaptive_roi.cpp src/inspect/auto_roi.cpp src/inspect/learning_matcher.cpp
   src/app/app.cpp src/app/learning.cpp src/app/decision_log.cpp)
 target_include_directories(local_inspection PUBLIC src)
 target_link_libraries(local_inspection PUBLIC production_core opencv_video opencv_dnn)
@@ -112,4 +112,35 @@ if(BUILD_TESTING)
     target_link_libraries(${name}_test PRIVATE local_inspection)
     add_test(NAME ${name}_test COMMAND ${name}_test)
   endforeach()
+endif()
+
+if(BUILD_TESTING)
+  foreach(name geometric_learning geometric_learning_benchmark)
+    if(name STREQUAL "geometric_learning")
+      add_executable(${name}_test tests/${name}_test.cpp)
+      target_link_libraries(${name}_test PRIVATE local_inspection)
+      add_test(NAME ${name}_test COMMAND ${name}_test)
+    else()
+      add_executable(${name} tests/${name}.cpp)
+      target_link_libraries(${name} PRIVATE local_inspection)
+    endif()
+  endforeach()
+endif()
+
+if(BUILD_TESTING)
+  add_executable(comparison_test tests/comparison_test.cpp)
+  target_link_libraries(comparison_test PRIVATE local_inspection)
+  add_test(NAME comparison_test COMMAND comparison_test)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(comparison_benchmark tests/comparison_benchmark.cpp)
+  target_link_libraries(comparison_benchmark PRIVATE local_inspection)
+  find_program(CD_NODE_EXECUTABLE node)
+  if(CD_NODE_EXECUTABLE)
+    add_test(NAME comparison_http_test COMMAND "${CD_NODE_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/comparison_http_test.cjs" "$<TARGET_FILE:cppdetector>"
+      "$<TARGET_FILE:comparison_test>" "${CMAKE_SOURCE_DIR}/frames36" "${CMAKE_SOURCE_DIR}/web")
+    set_tests_properties(comparison_http_test PROPERTIES TIMEOUT 90)
+  endif()
 endif()

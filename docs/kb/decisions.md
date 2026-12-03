@@ -1,3 +1,79 @@
+# 2026-12-03 — Replace fragile grey-letter tuning with opt-in colour evidence
+
+**Problem:** the previous13-image tuning overfit weak grey contrast and produced
+false right-edge zones on f_0000411. Full73-image checks exposed the limitation.
+**Decision:** separate default-off Lab a/b comparison with masked tolerance and
+threshold, preserved through local relaxation, native component scoring and
+learning isolation. On camera6 use sensitivity0.60/tolerance3/threshold22 and
+colour8; preserve ROI/exclusions and geometry limits. **Why:** increasing global
+sensitivity amplifies edge/print residuals; restoring photo alone leaves failures.
+Colour preserves the signal of grey-on-yellow at a quieter grayscale setting,
+without cutting away inspected borders. **Checks:** original H score100, current
+replacement cross53.488; f411/clean pair0;69 archive OK without zones,4 explicit
+failed registrations. 29 CTest passed plus targeted final5,6 legacy HTTP and4 UI.
+**Tradeoffs:** lower grayscale sensitivity changes subtle achromatic detection;
+Lab lighting ambiguity/min-size/envelope limits remain. Ten-camera all-colour
+batch median210.53ms; no universal200ms deadline claim.
+[Evidence, exact settings and limits](color-comparison-2026-12-03.md).
+
+# 2026-12-03 — Tune the grey letter using an actual marked/unmarked image pair
+
+**Request:** detect the owner's drawn grey letter H; settings changes explicitly
+authorised. **Finding:** colour change has weak grayscale contrast; existing
+sensitivity0.8/component thresholds miss it even when paired retains strict diff.
+**Decision:** camera6 sensitivity0.96, classic envelope1px, min area20, rejection45;
+paired/budget off, adaptive/photo/ROI guard retained. **Why:** increasing paired
+sensitivity produces excessive text zones on the original too. Classic1px gives
+marked62.571 versus clean0 and <=36.598 on12 additional archive images, so45
+separates this limited sample. **Verification:** isolated HTTP sweep, then live
+marked REJECT/clean OK; other camera API fields unchanged; overlay reviewed.
+**Tradeoff:** only part of the grey stroke is flagged; equal-luminance colour
+defects remain unsupported. No colour algorithm added, production accuracy not
+established. [Exact settings, backup and evidence](letter-h-tuning-2026-12-03.md).
+
+# 2026-12-03 — Isolate a conservative comparison experiment behind checkboxes
+
+**Problem:** native local min/max can reuse a white reference strip to hide newly
+added cut pixels; positioning and physical tolerances were coupled. **Decision:**
+five independent default-off flags for ROI-safe envelope, coherent paired local
+translation, per-cell suppression budget, maps and separate pose rejection.
+Paired uses one validated translated reference per cell, preserving strict diff
+when evidence fails, and bypasses normal samples for an isolated experiment.
+**Why:** a global percentage alone could hide a small cut, and removing border
+bands would remove inspection coverage. Coherent evidence plus a local budget
+addresses those mechanisms without adding neural inference. Exact pixel transport
+was not implemented: offset/balance validation is cheaper and conservative, but
+not a global colour-count conservation guarantee. Weak/single-edge/subpixel cases
+may remain false alarms. **Checks:** 29 CTest, seven legacy HTTP and eight JS suites
+passed; comparison HTTP checks budget/incomplete verdict, maps/versioning and pose.
+Real-image/synthetic-warp benchmark: single new stage median9.45ms; ten-inspector
+batch median157.28->177.28ms, max182.14ms, excluding acquisition/PLC/PNG. No machine
+deadline or labelled accuracy claim. Existing invalid ROIs/config preserved.
+[Details, alternatives and open limits](comparison-2026-12-03.md).
+
+# 2026-12-03 — Audit remaining features without altering inspection contours
+
+**Request:** check whether more yesterday's work is disconnected. **Findings:**
+adaptive/local photometry/neural/canonical/native learning and masks are wired;
+seven HTTP and eight JS suites pass. Real-profile migration fails on a sensitivity
+PATCH because inherited ROI exceeds current reference dimensions in seven cameras.
+Same contours/dimensions appear in the pre-restore snapshot. **Decision:** retain
+the user's profile, document this as an open data/validation issue, and avoid
+guessing a new ROI scale or silently changing inspected coverage. No source or
+runtime-settings changes during the audit. **Next verification:** reconcile ROI
+with the intended references and rerun the real-profile test.
+[Evidence and limits](feature-audit-2026-12-03.md).
+
+# 2026-12-03 — Restore missing geometric learning integration
+
+**Problem:** main/371db6d retains untracked geometric modules/tests but no build,
+application or UI wiring. **Decision:** restore the complete canonical-sample path,
+not just its checkbox; use actual post-photometry pixels and pinned scope/validity,
+keep native/neural stores separate. **Checks:** Release; 27 CTest; geometric HTTP;
+three mock-DOM suites; live localhost HTML/API; byte-identical user config.
+Same frames36 dataset, no production deployment or new performance claim.
+[Details](geometric-restore-2026-12-03.md).
+
 # 2026-12-02 — Compensate mild local lighting before native comparison
 
 **Problem:** visible print under a mild local shadow is darker than its reference.
