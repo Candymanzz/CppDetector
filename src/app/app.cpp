@@ -1,4 +1,5 @@
 #include "app.h"
+#include "../inspect/metrics.h"
 #include "../inspect/auto_roi.h"
 #include "../inspect/learning_region.h"
 #include <opencv2/imgcodecs.hpp>
@@ -784,6 +785,7 @@ json App::inspectLocked(Cam& c, int id, const cv::Mat& imgIn, const std::string&
     j["frame"] = name;
     j["source"] = source;
     j["defect_injected"] = defect;
+    j["metrics"] = inspectionMetrics(r,img.size());
     const auto learningBox = img.empty() ? cv::Rect{} : learnedRegionBounds(r.heatmap, img.size());
     j["learning_bbox"] = learningBox.empty() ? json(nullptr) : json{{"x",learningBox.x}, {"y",learningBox.y},
         {"width",learningBox.width}, {"height",learningBox.height}};
@@ -945,13 +947,13 @@ json App::inspectLocked(Cam& c, int id, const cv::Mat& imgIn, const std::string&
     return j;
 }
 
-json App::inspectFrame(int cam, const std::string& frame, bool defect, std::string& err) {
+json App::inspectFrame(int cam, const std::string& frame, bool defect, std::string& err, bool keepOverlay) {
     if (!validCam(cam)) { err = "bad camera"; return {}; }
     Cam& c = *cams_[cam];
     std::lock_guard<std::mutex> lk(c.m);
     cv::Mat img;
     if (!readFrame(c, frame, img)) { err = "unknown frame"; return {}; }
-    return inspectLocked(c, cam, img, frame, "manual", defect);
+    return inspectLocked(c, cam, img, frame, "manual", defect, keepOverlay);
 }
 
 json App::inspectUpload(int cam, const cv::Mat& img, const std::string& name, bool defect, std::string& err) {

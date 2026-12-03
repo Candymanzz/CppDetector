@@ -89,7 +89,7 @@
       "photometric_radius": 64.0,
       "pose_limits_independent_enabled": false,
       "positioning_search_radius_px": 96.0,
-      "reference": "f_0000578",
+      "reference": "f_0000158",
       "reject_threshold": 60.0,
       "roi": [
         [
@@ -260,7 +260,7 @@
       "photometric_radius": 64.0,
       "pose_limits_independent_enabled": false,
       "positioning_search_radius_px": 96.0,
-      "reference": "f_0000262",
+      "reference": "f_0000158",
       "reject_threshold": 20.5,
       "roi": [
         [
@@ -467,7 +467,7 @@
       "photometric_radius": 64.0,
       "pose_limits_independent_enabled": false,
       "positioning_search_radius_px": 96.0,
-      "reference": "f_0000335",
+      "reference": "f_0000152",
       "reject_threshold": 60.0,
       "roi": [
         [
@@ -529,7 +529,7 @@
       "vertical_shift_tolerance_mm": 3.7199999999999998
     },
     {
-      "adaptive_roi_enabled": false,
+      "adaptive_roi_enabled": true,
       "adaptive_roi_max_motion": 125.0,
       "adaptive_roi_min_coverage": 0.76,
       "calibration": {
@@ -557,7 +557,7 @@
         }
       },
       "comparison_budget_enabled": false,
-      "comparison_color_enabled": false,
+      "comparison_color_enabled": true,
       "comparison_color_threshold": 8.0,
       "comparison_diagnostics_enabled": false,
       "comparison_max_suppressed_fraction": 0.1,
@@ -597,9 +597,58 @@
       "feature_learning_distance": 0.12,
       "feature_learning_enabled": false,
       "feature_learning_max_tiles": 8,
-      "geometric_learning_enabled": false,
+      "geometric_learning_enabled": true,
       "horizontal_shift_tolerance_mm": 3.0,
-      "label_outline": [],
+      "label_outline": [
+        [
+          138,
+          144
+        ],
+        [
+          186,
+          102
+        ],
+        [
+          251,
+          65
+        ],
+        [
+          404,
+          31
+        ],
+        [
+          610,
+          45
+        ],
+        [
+          746,
+          102
+        ],
+        [
+          791,
+          148
+        ],
+        [
+          803,
+          181
+        ],
+        [
+          903,
+          744
+        ],
+        [
+          903,
+          799
+        ],
+        [
+          43,
+          798
+        ],
+        [
+          82,
+          508
+        ]
+      ],
       "label_tracking_enabled": true,
       "learning_robust_enabled": true,
       "learning_search_radius": 24,
@@ -612,57 +661,61 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "photometric_enabled": false,
+      "photometric_enabled": true,
       "photometric_max_change": 20.0,
       "photometric_radius": 64.0,
       "pose_limits_independent_enabled": false,
       "positioning_search_radius_px": 96.0,
-      "reference": "f_0000534",
+      "reference": "f_0000099",
       "reject_threshold": 21.0,
       "roi": [
         [
-          755,
-          217
+          138,
+          144
+        ],
+        [
+          186,
+          102
+        ],
+        [
+          251,
+          65
+        ],
+        [
+          404,
+          31
+        ],
+        [
+          610,
+          45
+        ],
+        [
+          746,
+          102
+        ],
+        [
+          791,
+          148
         ],
         [
           803,
-          256
+          181
         ],
         [
-          830,
-          748
-        ],
-        [
-          713,
+          903,
           744
         ],
         [
-          632,
-          744
+          903,
+          799
         ],
         [
-          441,
-          737
+          43,
+          798
         ],
         [
-          382,
-          736
-        ],
-        [
-          450,
-          244
-        ],
-        [
-          497,
-          209
-        ],
-        [
-          600,
-          192
-        ],
-        [
-          707,
-          202
+          82,
+          508
         ]
       ],
       "seam": {
@@ -689,7 +742,7 @@
         "tol_edge": 5.0,
         "tol_mid": 1.0
       },
-      "sensitivity": 0.9,
+      "sensitivity": 0.85,
       "shift_tolerance_x": 3,
       "shift_tolerance_y": 3,
       "vertical_shift_tolerance_mm": 3.85
@@ -783,7 +836,7 @@
       "photometric_radius": 64.0,
       "pose_limits_independent_enabled": false,
       "positioning_search_radius_px": 96.0,
-      "reference": "f_0000335",
+      "reference": "f_0000001",
       "reject_threshold": 60.0,
       "roi": [
         [
@@ -950,7 +1003,7 @@
       "photometric_radius": 64.0,
       "pose_limits_independent_enabled": false,
       "positioning_search_radius_px": 96.0,
-      "reference": "f_0000429",
+      "reference": "f_0000123",
       "reject_threshold": 60.0,
       "roi": [
         [
@@ -1111,33 +1164,33 @@
       ],
       "metric_scale_source": "estimated",
       "min_blob_area": 20,
-      "photometric_enabled": true,
+      "photometric_enabled": false,
       "photometric_max_change": 20.0,
       "photometric_radius": 64.0,
       "pose_limits_independent_enabled": true,
       "positioning_search_radius_px": 97.0,
-      "reference": "f_0000371",
+      "reference": "f_0000137",
       "reject_threshold": 22.0,
       "roi": [
         [
-          382,
-          23
+          380,
+          25
         ],
         [
-          480,
-          23
+          483,
+          25
         ],
         [
-          563,
-          30
+          562,
+          35
         ],
         [
-          629,
-          51
+          626,
+          56
         ],
         [
-          673,
-          76
+          669,
+          79
         ],
         [
           699,
@@ -1160,28 +1213,28 @@
           591
         ],
         [
-          25,
-          189
+          29,
+          182
         ],
         [
-          51,
-          145
+          55,
+          142
         ],
         [
-          112,
-          98
+          111,
+          100
         ],
         [
-          187,
-          62
+          186,
+          64
         ],
         [
-          271,
-          40
+          269,
+          43
         ],
         [
-          329,
-          28
+          328,
+          32
         ]
       ],
       "seam": {
@@ -1209,8 +1262,8 @@
         "tol_mid": 18.5
       },
       "sensitivity": 0.85,
-      "shift_tolerance_x": 3,
-      "shift_tolerance_y": 3,
+      "shift_tolerance_x": 4,
+      "shift_tolerance_y": 4,
       "vertical_shift_tolerance_mm": 3.95
     },
     {
@@ -1302,7 +1355,7 @@
       "photometric_radius": 64.0,
       "pose_limits_independent_enabled": false,
       "positioning_search_radius_px": 96.0,
-      "reference": "f_0000335",
+      "reference": "f_0000087",
       "reject_threshold": 60.0,
       "roi": [],
       "seam": {
@@ -1423,7 +1476,7 @@
       "photometric_radius": 64.0,
       "pose_limits_independent_enabled": false,
       "positioning_search_radius_px": 96.0,
-      "reference": "f_0000489",
+      "reference": "f_0000114",
       "reject_threshold": 60.0,
       "roi": [
         [
@@ -1585,7 +1638,7 @@
       "photometric_radius": 64.0,
       "pose_limits_independent_enabled": false,
       "positioning_search_radius_px": 96.0,
-      "reference": "f_0000620",
+      "reference": "f_0000001",
       "reject_threshold": 19.5,
       "roi": [
         [

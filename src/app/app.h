@@ -32,7 +32,7 @@ public:
     bool setGlobal(const json& body, std::string& err);
     bool setReferenceFromFrame(int cam, const std::string& frame, std::string& err);
     bool setReferenceFromImage(int cam, const cv::Mat& img, std::string& err);
-    json inspectFrame(int cam, const std::string& frame, bool defect, std::string& err);
+    json inspectFrame(int cam, const std::string& frame, bool defect, std::string& err, bool keepOverlay = true);
     json inspectUpload(int cam, const cv::Mat& img, const std::string& name, bool defect, std::string& err);
     json learnRegion(int cam, const json& body, std::string& err);
     json learnedCases(int cam);
