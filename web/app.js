@@ -1405,9 +1405,9 @@ $("geometricLearningEnabled").addEventListener("change",async()=>{
     await post("/api/camera?cam="+cam,{geometric_learning_enabled:enabled,...(enabled?{adaptive_roi_enabled:true}:{})});
     if(S.cam!==cam)return;
     cur().geometric_learning_enabled=enabled;
-    if(enabled){cur().comparison_paired_enabled=false;$("comparisonPaired").checked=false;cur().comparison_color_enabled=false;$("comparisonColor").checked=false;cur().adaptive_roi_enabled=true;cur().feature_learning_enabled=false;$("adaptiveRoiEnabled").checked=true;$("featureLearningEnabled").checked=false;}
-    $("learningRobust").disabled=!!cur().feature_learning_enabled||enabled;
-    $("learningShadows").disabled=!!cur().feature_learning_enabled||enabled;
+    if(enabled){cur().comparison_paired_enabled=false;$("comparisonPaired").checked=false;cur().adaptive_roi_enabled=true;cur().feature_learning_enabled=false;$("adaptiveRoiEnabled").checked=true;$("featureLearningEnabled").checked=false;}
+    $("learningRobust").disabled=!!(cur().feature_learning_enabled||cur().comparison_color_enabled||cur().comparison_paired_enabled||enabled);
+    $("learningShadows").disabled=$("learningRobust").disabled;
     S.learningResult=null;updateLearningAction(true);await refreshLearned();flashSaved();
   }catch(e){if(S.cam===cam)$("geometricLearningEnabled").checked=!!cur().geometric_learning_enabled;}
 });

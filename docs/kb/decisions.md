@@ -1,3 +1,18 @@
+# 2026-12-03 — Combine colour evidence with geometric luminance learning
+
+**Request:** jointly enable colour checking and adaptive geometric normal samples.
+**Decision:** retain separate luminance/color maps; run existing geometric learning
+only on luminance, then max with protected color before native scoring. Relax only
+the corresponding mode/API/UI guards. **Why:** removing the switch exclusion alone
+would let a grayscale alternate erase equal-luminance colour defects. **Checks:**
+joint HTTP learns a brightness variant but retains new colour in its accepted
+scope, including after an accidental colour-sample save; restart/modes/UI pass.
+Real current-profile scores/zones match colour-only for H/cross/two clean frames.
+Masked-map leakage discovered by that real check was fixed before installation and
+covered by a unit test. **Tradeoff:** colour variation still cannot be learned by
+grayscale samples; diagnostics maps remain pre-learning; bank costs still apply.
+[Contract, evidence and limits](color-geometric-2026-12-03.md).
+
 # 2026-12-03 — Replace fragile grey-letter tuning with opt-in colour evidence
 
 **Problem:** the previous13-image tuning overfit weak grey contrast and produced

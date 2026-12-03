@@ -55,6 +55,10 @@ int main(int argc,char** argv) {
         const auto curChroma=cd::prepareComparisonChroma(colorCut,colorBase.size());
         const auto evidence=cd::compareChroma(refChroma,curChroma,colorMask,{7,7},8,.8);
         require(cv::countNonZero(evidence)>100,"colour detects equal-luminance letter");
+        cv::Mat luminance,combined=cv::Mat::zeros(grayBase.size(),CV_8U);cas::InspectOutcome separated;
+        separated.envelopeKernel={7,7};cd::ComparisonOptions jointOptions;jointOptions.color=true;cas::Settings jointSettings;
+        cd::compareSurface(grayBase,grayCut,colorMask,1,jointSettings,jointOptions,combined,separated,evidence,&luminance);
+        require(cv::countNonZero(luminance)==0&&cv::countNonZero(combined)>100,"learning receives only luminance while colour remains in combined comparison");
         colorMask({85,40,45,85}).setTo(0);
         require(cv::countNonZero(cd::compareChroma(refChroma,curChroma,colorMask,{7,7},8,.8))==0,"colour respects excluded pixels");
         cv::Mat shaded;colorBase.convertTo(shaded,CV_8U,.85);
@@ -84,6 +88,9 @@ int main(int argc,char** argv) {
         options={};options.roiGuard=true;const auto guarded=compare(edge,edgeCut,mask,options,3,diff);
         require(cv::countNonZero(diff)>0,"white outside ROI cannot explain an interior cut");
         require(cv::countNonZero(diff&~mask)==0,"guard never restores excluded output pixels");
+        cv::Mat guardedLuminance;cas::InspectOutcome guardOutput;guardOutput.envelopeKernel={7,7};cas::Settings guardSettings;
+        cd::compareSurface(edge,edgeCut,mask,1,guardSettings,options,diff,guardOutput,{},&guardedLuminance);
+        require(cv::countNonZero(guardedLuminance&~mask)==0&&cv::norm(guardedLuminance,diff,cv::NORM_INF)==0,"separate luminance map cannot leak excluded envelope pixels into learning");
 
         base=texture();cv::Mat moved;cv::warpAffine(base,moved,cv::Matx23d(1,0,1,0,1,1),base.size(),cv::INTER_NEAREST,cv::BORDER_REPLICATE);
         mask=cv::Mat(base.size(),CV_8U,cv::Scalar(255));options={};options.paired=true;options.diagnostics=true;

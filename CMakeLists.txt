@@ -142,5 +142,9 @@ if(BUILD_TESTING)
       "${CMAKE_SOURCE_DIR}/tests/comparison_http_test.cjs" "$<TARGET_FILE:cppdetector>"
       "$<TARGET_FILE:comparison_test>" "${CMAKE_SOURCE_DIR}/frames36" "${CMAKE_SOURCE_DIR}/web")
     set_tests_properties(comparison_http_test PROPERTIES TIMEOUT 90)
+    add_test(NAME geometric_color_http_test COMMAND "${CD_NODE_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/geometric_learning_http_test.cjs" "$<TARGET_FILE:cppdetector>"
+      "${CMAKE_SOURCE_DIR}/frames36" "${CMAKE_SOURCE_DIR}/web" "--color")
+    set_tests_properties(geometric_color_http_test PROPERTIES TIMEOUT 90)
   endif()
 endif()

@@ -65,11 +65,12 @@ cv::Mat compareChroma(const cv::Mat& ref,const cv::Mat& cur,const cv::Mat& mask,
 }
 
 void compareSurface(const cv::Mat& ref,const cv::Mat& cur,const cv::Mat& mask,double scale,
-    const cas::Settings& settings,const ComparisonOptions& options,cv::Mat& diff,cas::InspectOutcome& out,const cv::Mat& colorEvidence) {
+    const cas::Settings& settings,const ComparisonOptions& options,cv::Mat& diff,cas::InspectOutcome& out,const cv::Mat& colorEvidence,cv::Mat* luminanceOutput) {
     const auto started=std::chrono::steady_clock::now();
     json report=options.toJson();report["enabled"]=true;report["learning_bypassed"]=options.isolated();
     int matched=0,unconfirmed=0,budgetCells=0,phaseCells=0;
     cv::Mat strict;cv::absdiff(ref,cur,strict);strict.setTo(0,mask==0);
+    const cv::Mat strictGray=luminanceOutput?strict.clone():cv::Mat{};
     if(!colorEvidence.empty())cv::max(strict,colorEvidence,strict);
     report["color_pixels"]=colorEvidence.empty()?0:cv::countNonZero(colorEvidence);
     const double sensitivity=std::clamp(settings.sensitivity,0.,1.);
@@ -86,7 +87,8 @@ void compareSurface(const cv::Mat& ref,const cv::Mat& cur,const cv::Mat& mask,do
             cv::erode(lower,lower,kernel);cv::dilate(upper,upper,kernel);
             cv::subtract(lower,cur,lo);cv::subtract(cur,upper,hi);cv::max(lo,hi,diff);
         }
-        if(options.paired)diff=strict.clone();
+        if(options.paired)diff=luminanceOutput?strictGray.clone():strict.clone();
+        if(luminanceOutput)*luminanceOutput=diff.clone();
         const int tileSize=std::max(16,cvRound(64*scale));
         const int rx=(out.envelopeKernel.width-1)/2,ry=(out.envelopeKernel.height-1)/2;
         for(int top=0;top<ref.rows;top+=tileSize)for(int left=0;left<ref.cols;left+=tileSize) {
@@ -146,16 +148,19 @@ void compareSurface(const cv::Mat& ref,const cv::Mat& cur,const cv::Mat& mask,do
                 if(!accepted)++unconfirmed;
             }
             // A colour defect cannot be erased by luminance matching or its budget.
+            if(luminanceOutput)diff(tile).copyTo((*luminanceOutput)(tile));
             if(!colorEvidence.empty()){cv::Mat target=diff(tile);cv::max(target,colorEvidence(tile),target);}
             if(options.budget) {
                 const cv::Mat removed=rawFlags(tile)&~flagged(diff(tile));
                 if(cv::countNonZero(removed)>options.maxSuppressedFraction*area) {
                     // Reject the whole local relaxation, rather than keep an arbitrary subset of pixels.
                     strict(tile).copyTo(diff(tile));++budgetCells;
+                    if(luminanceOutput)strictGray(tile).copyTo((*luminanceOutput)(tile));
                 }
             }
         }
         diff.setTo(0,mask==0);
+        if(luminanceOutput)luminanceOutput->setTo(0,mask==0);
         if(budgetCells) {
             out.comparisonComplete=false;out.reject=settings.sensitivity>0;
             if(out.reason.empty())out.reason="comparison_budget_exceeded";
@@ -170,6 +175,7 @@ void compareSurface(const cv::Mat& ref,const cv::Mat& cur,const cv::Mat& mask,do
             out.comparisonRemoved=cv::Mat::zeros(diff.size(),CV_8U);strict.copyTo(out.comparisonRemoved,removed);
         }
     }catch(const std::exception& e) {
+        if(luminanceOutput)*luminanceOutput=strictGray.clone();
         diff=strict.clone();out.comparisonComplete=false;out.reject=settings.sensitivity>0;
         if(out.reason.empty())out.reason="comparison_error";report["status"]="error";report["error"]=e.what();
     }

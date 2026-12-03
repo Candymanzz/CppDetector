@@ -3,14 +3,17 @@ function cancelLearning() {
   S.learning = false; S.learnBox = null;
   if (typeof draw === "function") draw();
 }
+function comparisonBypassesLearning(c=cur()) {
+  return !!(c?.comparison_paired_enabled||(c?.comparison_color_enabled&&!c?.geometric_learning_enabled));
+}
 function canLearnFrame(r) {
-  return r && !cur()?.comparison_paired_enabled && !cur()?.comparison_color_enabled && !r.comparison?.learning_bypassed && ((!cur()?.adaptive_roi_enabled && !r.adaptive_roi?.enabled) || (cur()?.geometric_learning_enabled && r.geometric_learning_available)) && r.control_complete !== false && r.cam === S.cam && r.ver && !r.defect_injected && r.verdict !== "NO_REFERENCE" && r.learning_bbox;
+  return r && !comparisonBypassesLearning() && !r.comparison?.learning_bypassed && ((!cur()?.adaptive_roi_enabled && !r.adaptive_roi?.enabled) || (cur()?.geometric_learning_enabled && r.geometric_learning_available)) && r.control_complete !== false && r.cam === S.cam && r.ver && !r.defect_injected && r.verdict !== "NO_REFERENCE" && r.learning_bbox;
 }
 function updateLearningAction(resetInfo = false) {
   const r = S.learningResult, saved = r && S.learnedResult === r;
   $("learnFrame").disabled = !!S.learningSaving || !canLearnFrame(r) || saved;
   $("learnFrame").textContent = S.learningSaving ? "Добавление…" : saved ? "Добавлено в анализ" : "Дообучить";
-  if(cur()?.comparison_paired_enabled||cur()?.comparison_color_enabled||r?.comparison?.learning_bypassed) {
+  if(comparisonBypassesLearning()||r?.comparison?.learning_bypassed) {
     $("learnInfo").textContent="Изолированное сравнение: допэталоны и дообучение временно не применяются.";return;
   }
   if (!S.learningSaving && !saved && (resetInfo || !canLearnFrame(r))) $("learnInfo").textContent = !r
@@ -19,6 +22,8 @@ function updateLearningAction(resetInfo = false) {
     : r.defect_injected ? "Тестовый дефект нельзя сохранять как норму."
     : !r.learning_bbox ? "На карте нет аномалий для дообучения."
     : "Участок будет выбран автоматически по карте аномалий с запасом 10 px.";
+  if(cur()?.comparison_color_enabled&&cur()?.geometric_learning_enabled&&canLearnFrame(r)&&!saved)
+    $("learnInfo").textContent="Допэталон обучает яркостные отличия. Цветовые отличия сохраняются независимо от дообучения.";
 }
 async function refreshLearned() {
   const cam = S.cam;
@@ -95,6 +100,7 @@ function renderLearningDiagnostics(box,r) {
     const c=r.comparison,details=el("details");
     details.append(el("summary","small","Ослабление сравнения · "+fmt(c.ms,2)+" мс"));
     if(c.comparison_color_enabled)details.append(el("p","small","Изменение цвета: "+(c.color_pixels||0)+" пикселей; порог "+fmt(c.comparison_color_threshold,0)+"; "+fmt(c.color_ms,2)+" мс."));
+    if(c.color_geometric_learning)details.append(el("p","small","Геометрические допэталоны применяются к яркости; цвет сохраняется после дообучения."));
     details.append(el("p","small","До: "+(c.strict_changed_pixels||0)+"; после: "+(c.final_changed_pixels||0)+"; убрано: "+(c.suppressed_pixels||0)+" пикселей. Подтверждённых участков: "+(c.matched_cells||0)+"; превышений бюджета: "+(c.budget_cells||0)+". Карты до применения образцов нормы."));
     if(c.status==="budget_exceeded")details.append(el("p","small","Бюджет превышен: ослабление участка отменено, проверка неполная."));
     if(c.error)details.append(el("p","small",c.error));

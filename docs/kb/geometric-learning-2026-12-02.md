@@ -4,6 +4,13 @@
 modules/tests remained. The complete path was restored and reverified, including
 the live checkbox. [Current verification](geometric-restore-2026-12-03.md).
 
+## Colour composition update — 2026-12-03
+
+Geometric normal samples can coexist with the optional colour check. They modify
+luminance only; a protected colour map is merged afterwards before native score.
+Capture/store remain grayscale-learning scopes, not accepted colour variants.
+[Contract and tests](color-geometric-2026-12-03.md).
+
 ## Task and decision
 
 The owner reports that MobileNetV2 normal learning can leave a false alarm even

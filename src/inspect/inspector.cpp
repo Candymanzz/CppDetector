@@ -107,6 +107,8 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
         inspectionImage=r.adaptive.aligned;
         geometry.validReference=r.adaptive.validReference;geometry.prealigned=true;geometry.allowLearned=false;
     }
+    cv::Mat protectedColor,luminanceDifference;
+    const bool colorWithGeometry=p.comparison.color&&p.geometricLearningEnabled&&r.adaptive.valid&&!p.comparison.paired;
     cas::LearnedComparison featureComparison;
     if(p.featureLearning.enabled && !p.adaptiveRoi.enabled)
         featureComparison=[&](const cas::Prepared& prepared,const cv::Mat&,cv::Mat& diff,cv::Rect region,double scale,const cas::Settings& settings,cas::InspectOutcome& result) {
@@ -115,7 +117,12 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
     if(p.geometricLearningEnabled && r.adaptive.valid) {
         geometry.allowLearned=true; // the canonical callback replaces legacy camera-space learning
         featureComparison=[&](const cas::Prepared& prepared,const cv::Mat& current,cv::Mat& diff,cv::Rect region,double scale,const cas::Settings& settings,cas::InspectOutcome& result) {
-            geometricLearning_->compare(prepared,current,diff,region,scale,settings,result);
+            if(colorWithGeometry&&!luminanceDifference.empty()&&!protectedColor.empty()) {
+                cv::Mat learned=luminanceDifference.clone();
+                geometricLearning_->compare(prepared,current,learned,region,scale,settings,result);
+                cv::max(learned,protectedColor,diff);
+                result.comparison["color_preserved_after_learning"]=true;
+            } else geometricLearning_->compare(prepared,current,diff,region,scale,settings,result);
         };
     }
     cas::PhotometricCorrection photometric;
@@ -138,7 +145,10 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
                 color=compareChroma(referenceColor(result.region),currentColor(result.region),mask,result.envelopeKernel,p.comparison.colorThreshold,settings.sensitivity);
             }catch(const std::exception& e){colorError=e.what();}
             const double colorMs=p.comparison.color?std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count():0.;
-            compareSurface(ref,current,mask,scale,settings,p.comparison,diff,result,color);
+            protectedColor=color;
+            compareSurface(ref,current,mask,scale,settings,p.comparison,diff,result,color,colorWithGeometry?&luminanceDifference:nullptr);
+            result.comparison["learning_bypassed"]=p.comparison.bypassesLearning(p.geometricLearningEnabled&&r.adaptive.valid);
+            result.comparison["color_geometric_learning"]=colorWithGeometry;
             result.comparison["color_ms"]=colorMs;result.comparison["ms"]=result.comparison["ms"].get<double>()+colorMs;
             if(!colorError.empty()) {
                 result.comparisonComplete=false;result.reject=settings.sensitivity>0;
@@ -146,7 +156,7 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
                 result.comparison["status"]="error";result.comparison["error"]=colorError;
             }
         };
-    if(p.comparison.isolated()){geometry.allowLearned=false;featureComparison={};}
+    if(p.comparison.bypassesLearning(p.geometricLearningEnabled&&r.adaptive.valid)){geometry.allowLearned=false;featureComparison={};}
     const bool needsGeometry=r.adaptive.valid||p.comparison.separatePose||p.comparison.isolated();
     out = cas::inspectFrame(*reference_, inspectionImage, s, true,needsGeometry?&geometry:nullptr,featureComparison,photometric,comparison);
     if(r.adaptive.valid) {

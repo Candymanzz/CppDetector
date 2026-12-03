@@ -1,3 +1,12 @@
+# 2026-12-03 — Joint colour check and geometric normal samples
+
+Removed their mutual switch exclusion, separated luminance learning from protected
+colour and restored joint training eligibility. Native scoring/core unchanged.
+Added joint HTTP lifecycle/defect test and masked-map regression; real H/cross/clean
+comparisons retain colour-only results. 30/30 CTest passed; localhost:8081 updated,
+both flags enabled on camera6 with other user parameters retained.
+[Details](color-geometric-2026-12-03.md).
+
 # 2026-12-03 — Colour evidence and wider false-positive verification
 
 Added independent colour checkbox/threshold, Lab a/b cache, same-geometry masked

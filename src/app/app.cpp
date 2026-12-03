@@ -120,10 +120,15 @@ static bool applyParams(const json& b, InspectParams& p, std::string& err, int c
     const auto comparisonFields=p.comparison.toJson();
     for(auto it=comparisonFields.begin();it!=comparisonFields.end();++it)patch.erase(it.key());
     err=p.comparison.apply(b);if(!err.empty())return false;
-    if(b.value("comparison_paired_enabled",false)||b.value("comparison_color_enabled",false)) {
+    if(b.value("comparison_paired_enabled",false)) {
         if(b.value("geometric_learning_enabled",false)||b.value("feature_learning_enabled",false)){err="Choose isolated comparison or additional normal samples";return false;}
         p.geometricLearningEnabled=false;p.featureLearning.enabled=false;
-    } else if(b.value("geometric_learning_enabled",false)||b.value("feature_learning_enabled",false)){p.comparison.paired=false;p.comparison.color=false;}
+    } else if(b.value("feature_learning_enabled",false)){p.comparison.paired=false;p.comparison.color=false;}
+    else if(b.value("geometric_learning_enabled",false))p.comparison.paired=false;
+    if(b.value("comparison_color_enabled",false)) {
+        if(b.value("feature_learning_enabled",false)){err="Choose color comparison or neural normal samples";return false;}
+        p.featureLearning.enabled=false;
+    }
     patch.erase("seam"); // Local seam coordinates are original pixels, parsed separately below.
     if (b.contains("reject_threshold")) {
         if (!b["reject_threshold"].is_number()) { err = "bad value for reject_threshold"; return false; }

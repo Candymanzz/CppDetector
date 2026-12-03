@@ -60,9 +60,9 @@ const fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_p
   await stop();await start();state=(await request('/api/state')).cameras_info;
   assert.equal(state[2].comparison_color_enabled,true);assert.equal(state[2].comparison_color_threshold,8);assert.equal(state[1].comparison_color_enabled,false);
   await post('/api/camera?cam=2',{geometric_learning_enabled:true,adaptive_roi_enabled:true});
-  assert.equal((await request('/api/state')).cameras_info[2].comparison_color_enabled,false);
+  assert.equal((await request('/api/state')).cameras_info[2].comparison_color_enabled,true);
   await post('/api/camera?cam=2',{comparison_color_enabled:true});
-  assert.equal((await request('/api/state')).cameras_info[2].geometric_learning_enabled,false);
+  assert.equal((await request('/api/state')).cameras_info[2].geometric_learning_enabled,true);
   assert.ok((await (await fetch(root+'/')).text()).includes('id="comparisonColor"'));
   const html=await (await fetch(root+'/')).text();for(const id of ['comparisonRoiGuard','comparisonPaired','comparisonBudget','comparisonDiagnostics','poseIndependent'])assert.ok(html.includes('id="'+id+'"'));
   console.log('Comparison HTTP passed: defaults, validation, cut, three maps, stale maps, isolated learning, independent pose, restart and mode transitions');

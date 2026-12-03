@@ -1,3 +1,11 @@
+# Colour with geometric learning — 2026-12-03
+
+The local adapter retains separate per-request luminance and colour maps. Existing
+LearnedComparison receives luminance only; its wrapper restores colour before the
+native score. There is no new core hook or second registration. Colour+geo share
+the prior pinned capture/store lifecycle, while other colour learning stays
+bypassed. [Composition, checks and limitations](color-geometric-2026-12-03.md).
+
 # Optional colour evidence — 2026-12-03
 
 Inspector prepares/cache reference Lab a/b, and prepares current colour with the

@@ -100,7 +100,7 @@
             <label class="check"><input type="checkbox" id="comparisonColor"> Дополнительно проверять изменение цвета</label>
             <div class="param"><label>Порог изменения цвета <b id="v_comparison_color_threshold"></b></label>
               <input type="range" id="comparison_color_threshold" min="2" max="40" step="1"></div>
-            <p class="muted small">Помогает находить серые штрихи на цветном фоне при близкой яркости. Больше порог — меньше чувствительность к цвету. Использует текущее выравнивание и ослабление сравнения. Допэталоны и дообучение временно не применяются.</p>
+            <p class="muted small">Помогает находить серые штрихи на цветном фоне при близкой яркости. Больше порог — меньше чувствительность к цвету. Совместим с геометрическими допэталонами: они ослабляют яркостные отличия, цветовые сохраняются. Остальные виды дообучения в цветовом режиме не применяются.</p>
           <label class="check"><input type="checkbox" id="comparisonRoiGuard"> Не брать фон вне ROI для ослабления</label>
           <label class="check"><input type="checkbox" id="comparisonPaired"> Ослаблять только подтверждённые локальные смещения</label>
           <p class="muted small">Вместо свободного диапазона яркостей ищется одно небольшое смещение на участок. Нужны баланс светлых/тёмных изменений и подтверждение в нескольких частях участка. Неподтверждённое отличие остаётся. При включении допэталоны и дообучение временно не применяются; данные сохраняются.</p>
@@ -301,8 +301,8 @@
   </section>
 </main>
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?engine=color-20261203"></script>
-<script src="learning.js?engine=color-20261203"></script>
+<script src="app.js?engine=color-geo-20261203"></script>
+<script src="learning.js?engine=color-geo-20261203"></script>
 <script src="exclusions.js?engine=eefefce4-exclusions-v1"></script>
 <script src="unwrap-core.js?v=quality-20261119"></script>
 <script src="unwrap-inspection.js?v=quality-20261119"></script>

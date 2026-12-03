@@ -11,7 +11,7 @@ let fail=false;
 const context=vm.createContext({document,console,window:{addEventListener(){}},location:{hash:''},setTimeout(){return 1;},clearTimeout(){},setInterval(){return 1;},getComputedStyle(){return {getPropertyValue(){return '';}};},
  Image:class{constructor(){this.naturalWidth=640;this.naturalHeight=480;}set src(s){this.onload?.();}},
  async fetch(route,opts){requests.push({route,opts});const failed=fail&&route==='/api/camera?cam=0';
-  if(!failed&&route==='/api/camera?cam=0'&&opts?.body){const body=JSON.parse(opts.body);if(Object.hasOwn(body,'comparison_paired_enabled')||Object.hasOwn(body,'comparison_color_enabled')){Object.assign(state.cameras_info[0],body);if(body.comparison_paired_enabled||body.comparison_color_enabled){state.cameras_info[0].geometric_learning_enabled=false;state.cameras_info[0].feature_learning_enabled=false;}}}
+  if(!failed&&route==='/api/camera?cam=0'&&opts?.body){const body=JSON.parse(opts.body);if(Object.hasOwn(body,'comparison_paired_enabled')||Object.hasOwn(body,'comparison_color_enabled')){Object.assign(state.cameras_info[0],body);if(body.comparison_paired_enabled)state.cameras_info[0].geometric_learning_enabled=false;if(body.comparison_paired_enabled||body.comparison_color_enabled)state.cameras_info[0].feature_learning_enabled=false;}}
   const data=route==='/api/state'?state:route==='/api/testfiles'?[]:route.startsWith('/api/status')?{last:[],running:false,period_ms:1000,batch:0,budget_ms:500}:{cases:[],error:'failed'};return {ok:!failed,status:failed?400:200,async json(){return data;}};}});
 (async()=>{
  for(const file of ['app.js','learning.js'])vm.runInContext(fs.readFileSync(path.join(web,file),'utf8'),context);
@@ -49,5 +49,13 @@ const context=vm.createContext({document,console,window:{addEventListener(){}},l
  vm.runInContext('selectCam(1)',context);assert.equal(e('comparisonColor').checked,false);
  vm.runInContext('selectCam(0)',context);assert.equal(e('comparisonColor').checked,true);
  fail=true;e('comparisonColor').checked=false;await e('comparisonColor').listeners.change[0]();fail=false;assert.equal(e('comparisonColor').checked,true);
+ e('comparisonPaired').checked=false;await e('comparisonPaired').listeners.change[0]();
+ e('geometricLearningEnabled').checked=true;await e('geometricLearningEnabled').listeners.change[0]();
+ assert.equal(e('comparisonColor').checked,true,'geometric mode preserves colour');assert.equal(e('comparisonPaired').checked,false);
+ assert.equal(vm.runInContext('!!canLearnFrame({cam:0,ver:2,control_complete:true,geometric_learning_available:true,comparison:{learning_bypassed:false},adaptive_roi:{enabled:true},learning_bbox:{x:10,y:10,width:20,height:20}})',context),true,'combined mode permits geometric learning');
+ e('comparisonColor').checked=false;await e('comparisonColor').listeners.change[0]();e('comparisonColor').checked=true;await e('comparisonColor').listeners.change[0]();
+ assert.equal(e('geometricLearningEnabled').checked,true,'colour toggle preserves geometric mode');
+ vm.runInContext('selectCam(1)',context);assert.equal(e('comparisonColor').checked,false);assert.equal(e('geometricLearningEnabled').checked,false);
+ vm.runInContext('selectCam(0)',context);assert.equal(e('comparisonColor').checked,true);assert.equal(e('geometricLearningEnabled').checked,true);
  console.log('Adaptive ROI UI: toggle, camera isolation, failure rollback, incomplete verdict, coverage and learning guard passed (mock DOM)');
 })().catch(error=>{console.error(error);process.exitCode=1;});

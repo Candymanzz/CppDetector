@@ -8,6 +8,7 @@ struct ComparisonOptions {
     nlohmann::json toJson() const;
     std::string apply(const nlohmann::json& j);
     bool isolated() const {return paired||color;}
+    bool bypassesLearning(bool geometric) const {return paired||(color&&!geometric);}
     bool active() const {return roiGuard||paired||budget||diagnostics||color;}
 };
 
@@ -19,5 +20,5 @@ cv::Mat compareChroma(const cv::Mat& reference,const cv::Mat& current,const cv::
 // used by the native comparison. All output masks stay inside the checked ROI.
 void compareSurface(const cv::Mat& reference,const cv::Mat& current,const cv::Mat& mask,
     double scale,const cas::Settings& settings,const ComparisonOptions& options,
-    cv::Mat& diff,cas::InspectOutcome& out,const cv::Mat& colorEvidence={});
+    cv::Mat& diff,cas::InspectOutcome& out,const cv::Mat& colorEvidence={},cv::Mat* luminanceOutput=nullptr);
 }
