@@ -22,7 +22,14 @@ try {
  for(const row of rows){assert.equal(row.type,'frame');assert.ok(row.wall_ms>0);assert.ok(!row.overlay);assert.ok(!JSON.stringify(row).includes('base64'));}
  const summary=JSON.parse(fs.readFileSync(output+'.summary.json','utf8'));
  assert.equal(summary.frames,2);assert.equal(summary.errors,0);assert.equal(summary.accuracy,null);
+ assert.equal(summary.opencv_threads,1,'direct CLI keeps one-thread default');
  assert.equal(summary.cameras[0].reference_frames_skipped,1);
+ cp.execFileSync(exe,[...args,'--opencv-threads','2'],{windowsHide:true});
+ assert.equal(JSON.parse(fs.readFileSync(output+'.summary.json','utf8')).opencv_threads,2);
+ assert.equal(JSON.parse(fs.readFileSync(output+'.manifest.json','utf8')).opencv_threads,2);
+ const parallelRows=fs.readFileSync(output,'utf8').trim().split('\n').map(JSON.parse);
+ assert.deepEqual(parallelRows.map(r=>[r.frame,r.verdict,r.score,r.metrics.surface_anomaly_area_px]),rows.map(r=>[r.frame,r.verdict,r.score,r.metrics.surface_anomaly_area_px]));
+ assert.equal(cp.spawnSync(exe,[...args,'--opencv-threads','0'],{windowsHide:true}).status,1,'reject invalid thread count');
  assert.ok(JSON.parse(fs.readFileSync(output+'.manifest.json','utf8')).state.cameras_info[0].reference);
  assert.equal(fs.readFileSync(config,'utf8'),settings,'report preserves profile');
  const rejects=path.join(output+'.logs','rejects');assert.equal(fs.readdirSync(rejects).length,0,'no image artifacts');

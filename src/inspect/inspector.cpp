@@ -13,9 +13,9 @@ void Inspector::setReference(const cv::Mat& bgr, const std::vector<cv::Point>& r
     seamReference_.reset();seamReferenceReason_="seam_reference_required";
     adaptiveReference_.reset();
     referenceChroma_.release();
+    referenceChromaEnvelope_={};referenceChromaRegion_={};
     if (bgr.empty()) { reference_.reset(); return; }
     reference_ = std::make_shared<cas::Reference>(bgr.clone());
-    if(params.comparison.color)referenceChroma_=prepareComparisonChroma(bgr,bgr.size());
     cas::NormPolygon normalised;
     for (const auto& p : roi)
         normalised.emplace_back(p.x / double(std::max(1, bgr.cols - 1)),
@@ -25,6 +25,24 @@ void Inspector::setReference(const cv::Mat& bgr, const std::vector<cv::Point>& r
     if (params.labelTrackingEnabled)
         for (const auto& q : params.labelOutline) label.emplace_back(q.x/double(std::max(1,bgr.cols-1)),q.y/double(std::max(1,bgr.rows-1)));
     reference_->setLabelOutline(std::move(label));
+    if(params.comparison.color) {
+        const auto settings=params.nativeSettingsWithExclusions(bgr.size()).forFrame(bgr.size());
+        const auto prepared=reference_->prepared(settings.inspectScale,settings.exclusions);
+        referenceChroma_=prepareComparisonChroma(bgr,prepared->workSize);
+        referenceChromaRegion_=prepared->region;
+        const cv::Size kernel(2*std::max(0,int(std::lround(settings.shiftToleranceX*prepared->scale)))+1,
+                              2*std::max(0,int(std::lround(settings.shiftToleranceY*prepared->scale)))+1);
+        cv::Mat nominalMask=prepared->roiMask;
+        if(prepared->labelEnabled) {
+            nominalMask=nominalMask.clone();
+            // Same fixed native-pixel inset as the native label path. Current
+            // footprint/visibility intersections can only reduce this support.
+            const int gx=cvRound(double(prepared->workSize.width)/bgr.cols),gy=cvRound(double(prepared->workSize.height)/bgr.rows);
+            cv::erode(nominalMask,nominalMask,cv::getStructuringElement(cv::MORPH_RECT,{2*gx+1,2*gy+1}),
+                {-1,-1},1,cv::BORDER_CONSTANT,0);
+        }
+        referenceChromaEnvelope_=prepareChromaEnvelope(referenceChroma_(prepared->region),kernel,nominalMask(prepared->region));
+    }
     // Exclusions are passed with Settings per inspection, preserving immutable cache variants.
     if (params.adaptiveRoi.enabled) {
         auto settings = params.nativeSettings();
@@ -134,6 +152,7 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
     if(p.comparison.active())comparison=[&](const cv::Mat& ref,const cv::Mat& current,const cv::Mat& mask,double scale,
         const cas::Settings& settings,cv::Mat& diff,cas::InspectOutcome& result){
             const auto start=std::chrono::steady_clock::now();cv::Mat color;std::string colorError;
+            ChromaTiming colorTiming;double colorPrepareMs=0;
             if(p.comparison.color)try {
                 cv::Mat input=inspectionImage;
                 const auto work=result.workSize;
@@ -142,7 +161,9 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
                 }
                 const cv::Mat referenceColor=referenceChroma_.size()==work?referenceChroma_:prepareComparisonChroma(reference_->bgr(),work);
                 const auto currentColor=prepareComparisonChroma(input,work);
-                color=compareChroma(referenceColor(result.region),currentColor(result.region),mask,result.envelopeKernel,p.comparison.colorThreshold,settings.sensitivity);
+                colorPrepareMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+                const auto* cached=referenceChroma_.size()==work && referenceChromaRegion_==result.region?&referenceChromaEnvelope_:nullptr;
+                color=compareChroma(referenceColor(result.region),currentColor(result.region),mask,result.envelopeKernel,p.comparison.colorThreshold,settings.sensitivity,&colorTiming,cached);
             }catch(const std::exception& e){colorError=e.what();}
             const double colorMs=p.comparison.color?std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count():0.;
             protectedColor=color;
@@ -150,6 +171,9 @@ InspectResult Inspector::inspect(const cv::Mat& bgr, const InspectParams& p, con
             result.comparison["learning_bypassed"]=p.comparison.bypassesLearning(p.geometricLearningEnabled&&r.adaptive.valid);
             result.comparison["color_geometric_learning"]=colorWithGeometry;
             result.comparison["color_ms"]=colorMs;result.comparison["ms"]=result.comparison["ms"].get<double>()+colorMs;
+            result.comparison["color_prepare_ms"]=colorPrepareMs;
+            result.comparison["color_envelope_ms"]=colorTiming.envelopeMs;
+            result.comparison["color_distance_ms"]=colorTiming.distanceMs;
             if(!colorError.empty()) {
                 result.comparisonComplete=false;result.reject=settings.sensitivity>0;
                 if(result.reason.empty())result.reason="color_comparison_error";

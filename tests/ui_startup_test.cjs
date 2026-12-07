@@ -21,7 +21,7 @@ const context=vm.createContext({document,console,window:{addEventListener(){}},l
  assert.equal(document.getElementById('learnFrame').disabled,true,'requires an inspection');
  vm.runInContext('S.cams[0].shift_tolerance_x=7;S.cams[0].shift_tolerance_y=2;selectCam(0)',context);
  assert.equal(document.getElementById('shift_tolerance_x').value,2,'legacy asymmetric profile uses stricter value like production');
- document.getElementById('shift_tolerance_x').value='5';await vm.runInContext('saveParams()',context);
+ document.getElementById('shift_tolerance_x').value='5';document.getElementById('shift_tolerance_x').listeners.input[0].fn();await vm.runInContext('saveParams()',context);
  assert.equal(vm.runInContext('S.cams[0].shift_tolerance_x',context),5);
  assert.equal(vm.runInContext('S.cams[0].shift_tolerance_y',context),5,'one relaxation value saves both axes');
  const relaxationBody=JSON.parse(requests.at(-1).opts.body);

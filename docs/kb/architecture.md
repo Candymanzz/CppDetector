@@ -1,3 +1,43 @@
+# Tuning defaults and plateau exploration — 2026-12-04
+
+Baseline inspection prefills source-tagged labels; pinned ordinary camera batches
+seed initial values, fresh previews attach fingerprints. Manual edits/regions win,
+incomplete/candidate verdicts never become expected labels. Source survives restart.
+Search seeds coupled settings independently of improvements and can enable colour
+when feature learning is off; flags/banks for geometric/paired/photometric stay fixed.
+[Tests and camera1 conflict evidence](camera1-tuning-prefill-2026-12-04.md).
+
+# Operator-labelled automatic tuning — 2026-12-04
+
+`inspect/tuning.*` runs a bounded background search on an immutable camera/image/
+learning snapshot through a private Inspector. `app/tuning.cpp` stores reference-
+scoped annotations and guards explicit Apply by job/revision/labels/file hashes.
+The new web modal lists20 frames, captures source-coordinate defect rectangles,
+previews both live/proposed settings, reports conflicts and serializes label saves.
+Search/preview never change the live inspector, last result, normal bank or profile.
+[Contract, search bounds, tests and actual camera3 result](auto-tuning-2026-12-04.md).
+
+# Numeric settings persistence — 2026-12-04
+
+UI numeric inputs now collect edited fields per captured camera, coalesce with
+a camera-specific debounce and serialize API patches. Desired revisions preserve
+newer drafts across late acknowledgments/camera switches. Manual camera inspection
+flushes pending writes and stops if saving fails. Untouched stale controls are
+never written implicitly; the shared tolerance control intentionally patches X/Y.
+[Reason, tests and remaining client limitations](parameter-autosave-2026-12-04.md).
+
+# Local performance paths and UI threads — 2026-12-04
+
+Adaptive maps use an exact quadratic inverse and portable double SIMD, retaining
+the scalar/old solver fallback. Inspector owns immutable nominal-ROI chroma
+envelopes; per-frame coverage changes are evaluated exactly at affected borders,
+with a full masked fallback. Native components use nonzero bounds; empty accepted
+heatmaps bypass filtering. Frame diagnostics expose flow/mapping/colour substeps.
+Direct CLI defaults to1 OpenCV thread; UI scripts select4 with an explicit
+1..8 override. This standalone latency choice does not modify production or
+establish its full-cycle deadline.
+[Decision, tests and timing scope](camera3-performance-2026-12-04.md).
+
 # Colour with geometric learning — 2026-12-03
 
 The local adapter retains separate per-request luminance and colour maps. Existing

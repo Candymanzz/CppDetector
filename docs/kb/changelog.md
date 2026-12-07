@@ -1,3 +1,53 @@
+# 2026-12-07 — Main-app port inventory
+
+Documentation-only31-item source audit. Existing surface/colour/seam ports
+identified; remaining speed/partial-write/report/tuning work prioritized. Partial
+label metadata, separate DNN/atlas and measured-scope limits recorded. No runtime
+or profile changes. [Full matrix](D:/Pj/dd-v3-gitlub/defect-detector/knowledge/analis-surface/2026-12-07-cppdetector-port-inventory.md).
+
+# 2026-12-04 — Inspection-based label defaults and camera1 tuning audit
+
+Prefill Good/Bad with inspection provenance; preserve manual labels/regions and
+avoid incomplete/injected/candidate truth. Seed coupled settings past plateaus;
+show colour switch and precise small thresholds.36 CTest pass.128 camera1
+trials still miss160; full99 has additional rejects/registration failures.
+Conflicting settings not applied; live8081 updated with original profile.
+[Details](camera1-tuning-prefill-2026-12-04.md).
+
+# 2026-12-04 — Automatic tuning from operator labels
+
+New20-frame review modal, good/bad + defect boxes, persistent annotations,
+private background search, before/after metrics, conflicts, candidate-page preview
+and guarded Apply.36 CTest pass. Real camera3 sandbox:90 OK/2 marked REJECT,
+76.58ms; working reject10 unchanged. Server8081 updated. GUI visual check blocked;
+mock-DOM/HTTP lifecycle passed. [Details](auto-tuning-2026-12-04.md).
+
+# 2026-12-04 — Numeric autosave preserves untouched server settings
+
+Replace full numeric-form writes with captured per-camera patches/queues; flush
+before manual inspection, preserve/retry drafts and cancel debounce on reset.
+Fresh app.js version;5 UI suites and targeted CTest pass. Restore camera3
+tolerance5/color12 and validate reject10:90 normal OK,103/104 REJECT; live84ms.
+Old/fast engines shared the17 pre-fix rejections under3/8; no C++ change needed.
+[Details](parameter-autosave-2026-12-04.md).
+
+# 2026-12-04 — Camera 3 latency reduced by about half
+
+Exact inverse/SIMD maps, masked chroma cache and component/empty-visual shortcuts;
+UI launcher defaults to4 OpenCV threads, CLI defaults to1 (explicit override).
+Mean159.32→77.03ms over3×92 frames; scores/zones/metrics unchanged,32 CTest pass.
+Server8081 updated. HTTP wall99ms;10-camera HTTP batch still3.2s. Painted103/104
+retain zones but scores below21. Settings/normal bank/raw files preserved.
+[Details, commands and verification](camera3-performance-2026-12-04.md).
+
+# 2026-12-04 — Camera 3 normal-series calibration
+
+Camera3 only: colour8→12, tolerance3→5, two scoped geometric normals; sensitivity
+.85/reject21 retained. All92 normal frames now OK (22 false rejects before), live
+and reloaded profile verified. Injected defects92/92 reject;44/48 local probes
+detected, weak boundary changes remain a measured limitation.
+[Dataset, decision, checks and artifacts](camera3-false-rejects-2026-12-04.md).
+
 # 2026-12-03 — Joint colour check and geometric normal samples
 
 Removed their mutual switch exclusion, separated luminance learning from protected

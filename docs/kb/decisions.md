@@ -1,3 +1,110 @@
+# 2026-12-07 — Audit actual main-app integration before choosing further ports
+
+**Request:** inventory all new/changed functions, accounting for previous ports.
+**Decision:** compare current code/CMake/UI in main test-15/85a38c2d against this
+main/07b0bae +dirty tree, record31 items in main KB. Prioritize partial settings
+writes, exact performance improvements, diagnostics, then offline tuning. Already
+integrated surface/colour/seam stay in place; partial label metadata is not a full
+native port, DNN/atlas remain experiments. Whole-tree replacement would duplicate
+features and overwrite newer main pipeline contracts. **Checks:** source/doc audit
+only; no builds/tests/timing/runtime revalidation. Historic04.12 numbers dated.
+**Outcome:** documentation updated, no algorithm/config/runtime changes or commits.
+[Inventory, code evidence and limits](D:/Pj/dd-v3-gitlub/defect-detector/knowledge/analis-surface/2026-12-07-cppdetector-port-inventory.md).
+
+# 2026-12-04 — Prefill inspection labels and explore coupled tuning settings
+
+**Request:** independently tune camera1 painted159/160 and prefill Good/Bad from
+existing inspections. **Finding:**19 trials exhausted a plateau, both bad had0
+accepted pixels. **Decision:** persist source-tagged baseline defaults, preserve
+manual labels/regions, reject incomplete/injected/candidate truth; seed coupled
+settings without waiting for improvement, include finer area/tolerance and colour
+activation when compatible. Keep explicit feasible-only Apply. **Why:** operator
+corrects existing predictions; isolated one-parameter moves can all miss a faint
+small defect. A more expensive full grid was not implemented. **Checks:**36 CTest,
+additional UI/API regressions, manual grids including paired/colour/geometric
+alternatives in sandbox;128 original-mode trials give0 false/1 missed160 on20,
+71.05ms. Full99: original6 false +8 incomplete; candidate5 +8 and still misses160.
+**Outcome:** no suitable settings found, no candidate applied; live profile and
+operator boxes preserved; updated EXE on8081. Scope/mean timing is explicit;
+normal-bank experiments stayed in sandbox. GUI/Linux/hardware not validated.
+[Implementation, results and artifacts](camera1-tuning-prefill-2026-12-04.md).
+
+# 2026-12-04 — Add operator-labelled automatic parameter tuning
+
+**Request:** pages of about20 frames, good/bad labels and defect regions, search
+the five inspection controls, show errors/time/conflicting frames, explicit Apply.
+**Decision:** bounded search through a private Inspector with frozen reference,
+ROI/learning/images; cheap threshold selection from actual scores, followed by
+a real final inspection. Every marked box needs3 accepted anomaly pixels and
+the frame must reject. Persist reference-scoped annotation sidecars; require a
+version/hash-valid ready job for Apply. Keep all operator labels instead of a
+holdout split, per the requested review/correction flow. **Why:** reuse actual
+detector behavior and avoid changing working settings or learning during search;
+area evidence avoids accepting an unrelated alarm. A full grid would spend many
+unnecessary inspections; the bounded neighbor search is the first prototype,
+with explicit limited-search conflict wording. **Checks:**36/36 CTest plus
+startup/header/autosave UI; extra native search scenario passes. On92 real
+camera3 frames in sandbox, reject25→10.23679 removes2 misses, gives0 false/0
+missed/0 incomplete with region evidence48/44 pixels,76.58ms; normal live-path
+batch after sandbox Apply gives90 OK/2 REJECT,77.27ms. **Outcome:** EXE on8081
+updated; production profile reject10 and empty annotations preserved bytewise.
+**Open:** visual GUI inspection blocked by tool ACL/automatic browser approval;
+mock-DOM and HTTP passed. No Linux/hardware/new-series checks or production port.
+[Workflow, architecture, artifacts and bounds](auto-tuning-2026-12-04.md).
+
+# 2026-12-04 — Prevent stale numeric autosave from replacing camera tuning
+
+**Problem:** user reports false rejects after speed work; live tolerance/color
+returned5/12→3/8. Old/fast engines both give17 rejects (16 false) on the current
+profile. **Decision:** save edited numeric fields only, capture camera/debounce,
+serialize saves and flush before inspection; discard pending drafts on reset.
+Restore5/12, then select reject10 after an isolated check accepts90 normals and
+rejects both painted103/104. Initially retaining25 would miss both paintings.
+**Why:** whole-form autosave demonstrably overwrites unseen server changes;
+partial patches fix that mechanism without slowing/changing C++ detection.
+**Checks:**5 UI suites plus targeted CTest1/1, full92-frame old/fast A/B and final
+CLI/live runs;90 OK/2 marked REJECT, no incomplete control. Live mean84.27ms,
+CLI76.90ms; other profile fields/cameras preserved. **Limits:** no HTTP-author
+audit to prove which client performed the historical reset; no interactive
+browser/new-series validation. Margin7.212→10 is limited. Refresh open tabs.
+[Evidence, implementation and artifacts](parameter-autosave-2026-12-04.md).
+
+# 2026-12-04 — Reduce camera-3 latency while preserving inspection evidence
+
+**Request:** roughly80ms instead of160; retain the newly painted f103/f104.
+**Decision:** exact quadratic inverse with double SIMD/scalar fallback, immutable
+chroma envelopes with exact dynamic-mask boundaries/fallback, cropped component
+work and zero-heatmap shortcut. UI launcher selects4 OpenCV threads; direct CLI
+keeps1 with an explicit bounded override and records threads in reports.
+**Why:** profiling found geometry69ms/comparison62ms. Exact computation/cache
+changes preserve evidence without changing scale or inspection settings;1/2/4
+thread tests support4 for UI latency. Split-channel morphology was slower and
+removed. **Checks:**32 CTest,276 full-frame A/B results (including non-timing
+metrics) identical,48 probes identical (44 reject),92 injections reject,
+20 samples across10 cameras unchanged. Mean159.32→77.03ms,p95 80.4; HTTP wall99.
+Live8081 updated with the validated EXE, original profile/raw hashes retained.
+**Limits:** f103/f104 scores14.436/13.261 remain below reject21;4 weak probes
+still pass. Full10-camera HTTP batch remains about3.2s;500ms machine deadline
+not achieved or certified. No Linux/hardware/new-series validation, no push.
+[Evidence, implementation and rollback](camera3-performance-2026-12-04.md).
+
+# 2026-12-04 — Tune camera 3 using the owner's all-normal dataset
+
+**Request:** minimise false rejections; the owner labels every current camera-3
+test image normal. **Decision:** retain sensitivity .85 / reject21, set comparison
+tolerance5 and colour12, capture two pinned geometric normals from f161/f169.
+**Why:** residual luminance/colour edges reject22/92; disabling colour alone
+does not solve them. Sensitivity.75 without samples accepts all but detects fewer
+local synthetic probes; colour11 leaves less normal-score margin than12.
+No ROI trimming, primary-reference replacement or rejection-threshold increase.
+**Checks:** fresh CLI and live API92/92 OK, self-reference0, injected92/92 REJECT,
+44/48 local probes detected, exact other-camera config equality and matching
+sample source fingerprints after applying to live profile. **Tradeoff:** four
+weak12×12 boundary patches pass; no real-defect recall or new-series validation.
+Code unchanged; full CTest/hardware timing not run. Profiles and two samples
+persisted, backup/JSONL evidence retained; no commit/push.
+[Full evidence and rollback](camera3-false-rejects-2026-12-04.md).
+
 # 2026-12-03 — Combine colour evidence with geometric luminance learning
 
 **Request:** jointly enable colour checking and adaptive geometric normal samples.

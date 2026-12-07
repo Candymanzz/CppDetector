@@ -1,3 +1,28 @@
+# Current camera-3 verdict threshold — later 2026-12-04
+
+After fixing stale-form saves, the live profile uses tolerance5/color12/reject10:
+90 normal images pass; painted f103/f104 now reject with scores14.436/13.261.
+The statements below about their scores being below reject21 are historical.
+[Investigation, current settings and checks](parameter-autosave-2026-12-04.md).
+
+# Camera-3 images changed after calibration — 2026-12-04
+
+The owner subsequently painted defects on f103/f104. The performance A/B uses
+those updated images:90 normal non-reference images plus2 marked ones, and the
+same reference f99. They have visible zones but scores14.436/13.261 below reject21.
+Historical all-normal results below refer to the pre-paint snapshots, not to the
+current ground truth. Speed work preserves the updated JPEG hashes and outputs.
+[Current measurements and interpretation](camera3-performance-2026-12-04.md).
+
+# Current camera-3 dataset — verified 2026-12-04
+
+At main/07b0bae, `frames36/camera_3` has93 actual `frame.jpg` files,904×800:
+reference f99 plus92 inspected images ending at f194. Seven other directories
+are empty. The owner explicitly identifies this entire current series as normal.
+Historical notes below about1224×1024 and missing labels describe older data;
+do not use them as ground truth for this camera's present files.
+[Counts, calibration and validation limits](camera3-false-rejects-2026-12-04.md).
+
 # Dataset
 
 - Location: <repo>/frame/frame (git-ignored). Layout: camera_N/f_XXXXXXX/frame.jpg, N = 0..9, 20 frames per camera.

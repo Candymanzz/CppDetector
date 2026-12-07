@@ -1,0 +1,121 @@
+{
+  "labels": {
+    "f_0000159": {
+      "image_fingerprint": "832x784-9505312136030691302",
+      "label": "bad",
+      "regions": [
+        [
+          472,
+          24,
+          53,
+          36
+        ]
+      ]
+    },
+    "f_0000160": {
+      "image_fingerprint": "832x784-14492157063536764834",
+      "label": "bad",
+      "regions": [
+        [
+          698,
+          408,
+          30,
+          107
+        ]
+      ],
+      "source": "manual"
+    },
+    "f_0000161": {
+      "image_fingerprint": "832x784-17402601690269692715",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000162": {
+      "image_fingerprint": "832x784-13846189110766967257",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000163": {
+      "image_fingerprint": "832x784-3124314610289853214",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000164": {
+      "image_fingerprint": "832x784-4186509710871124150",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000165": {
+      "image_fingerprint": "832x784-12102313117838206654",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000166": {
+      "image_fingerprint": "832x784-17606728581139219272",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000167": {
+      "image_fingerprint": "832x784-7726402246776180324",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000168": {
+      "image_fingerprint": "832x784-12583012487600283717",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000169": {
+      "image_fingerprint": "832x784-16868894810055219748",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000170": {
+      "image_fingerprint": "832x784-810516154745100282",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000171": {
+      "image_fingerprint": "832x784-2529905799370632685",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000172": {
+      "image_fingerprint": "832x784-5359195767164431811",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000173": {
+      "image_fingerprint": "832x784-5245074596125641997",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000174": {
+      "image_fingerprint": "832x784-13369952013306831040",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000175": {
+      "image_fingerprint": "832x784-6538846802747192843",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000176": {
+      "image_fingerprint": "832x784-14418070629159213299",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000177": {
+      "image_fingerprint": "832x784-3372470172838553099",
+      "label": "good",
+      "regions": []
+    },
+    "f_0000178": {
+      "image_fingerprint": "832x784-10433990353171509376",
+      "label": "good",
+      "regions": []
+    }
+  },
+  "reference_fingerprint": "832x784-16055555650558826650",
+  "schema_version": 1
+}

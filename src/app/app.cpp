@@ -310,6 +310,7 @@ GeometricStore& App::geometricStore() {
 }
 
 void App::rebuild(Cam& c) {
+    ++c.tuningRevision;
     c.inspected.release();
     c.geometricImage.release();c.geometricValid.release();c.geometricMask.release();c.geometricMapX.release();c.geometricMapY.release();c.geometricAutoBox={};
     for(auto& image:c.comparisonMaps)image.clear();
@@ -798,7 +799,8 @@ json App::inspectLocked(Cam& c, int id, const cv::Mat& imgIn, const std::string&
         {"min_coverage",c.p.adaptiveRoi.minCoverage},{"max_motion_px",c.p.adaptiveRoi.maxMotion},
         {"features",r.adaptive.features},{"tracked",r.adaptive.tracked},{"inliers",r.adaptive.inliers},
         {"residual_px",r.adaptive.residual},{"ms",r.adaptive.ms},{"model",r.adaptive.model},
-        {"learning_enabled",!c.p.adaptiveRoi.enabled||c.p.geometricLearningEnabled}};
+        {"learning_enabled",!c.p.adaptiveRoi.enabled||c.p.geometricLearningEnabled},
+        {"tracking_ms",r.adaptive.trackingMs},{"mapping_ms",r.adaptive.mappingMs},{"flow_ms",r.adaptive.flowMs}};
     j["anomaly_score"] = r.native.anomalyScore;
     j["geometric_learning_enabled"]=c.p.geometricLearningEnabled;
     j["geometric_learning_available"]=c.p.geometricLearningEnabled&&r.adaptive.valid&&r.controlComplete;
@@ -1016,6 +1018,7 @@ bool App::confirmSeamReference(int cam,json& result,std::string& error) {
         auto settings=c.seam;settings.enabled=true;
         if(!c.insp.confirmSeamReference(settings,error))return false;
         c.seam=std::move(settings);c.inspected.release();c.overlay.clear();c.seamMask.clear();c.last=json::object();++c.ver;
+        ++c.tuningRevision;
         result={{"seam",seamToJson(c.seam)},{"reference",c.insp.seamReferenceInfo()}};
     }
     save();return true;

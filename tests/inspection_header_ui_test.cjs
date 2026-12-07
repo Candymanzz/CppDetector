@@ -42,7 +42,7 @@ const press=async(options={})=>{const event={key:'Enter',ctrlKey:true,prevented:
  assert.equal(e('runOne').disabled,false);assert.equal(e('allResults').children[1].children.length,6);
  read('selectCam(1)');assert.match(e('inspectionSummary').textContent,/ещё не проверялись/);
  read('selectCam(0)');assert.match(e('inspectionSummary').textContent,/2 из 5/);assert.equal(e('allResults').children[1].children.length,6);
- batchReply=()=>new Promise(r=>resolve=r);const switched=read('inspectCameraFrames()');read('selectCam(1)');
+ batchReply=()=>new Promise(r=>resolve=r);const switched=read('inspectCameraFrames()');read('selectCam(1)');await flush();
  resolve([{frame:'one',score:0,verdict:'OK'}]);await switched;
  assert.equal(e('inspectionCamera').textContent,'Камера 1');assert.equal(e('allResults').children.length,0,'late batch does not replace another camera results');
  read('selectCam(0)');assert.match(e('inspectionSummary').textContent,/0 из 1/);
@@ -62,7 +62,7 @@ const press=async(options={})=>{const event={key:'Enter',ctrlKey:true,prevented:
  read('showTab("grid")');assert.equal(e('inspectionHeader').hidden,true);await press();
  read('showTab("log")');await press();assert.equal(inspections().length,count,'shortcuts only inspect in the camera tab');
  read('showTab("cam");selectCam(0)');singleReply=()=>new Promise(r=>resolve=r);
- const one=read('inspectSelectedFrame()');read('selectCam(1)');resolve({cam:0,ver:99,frame:'one',score:0,verdict:'OK',reject:false,zones:[]});await one;
+ const one=read('inspectSelectedFrame()');read('selectCam(1)');await flush();resolve({cam:0,ver:99,frame:'one',score:0,verdict:'OK',reject:false,zones:[]});await one;
  assert.equal(read('S.learningResult'),null,'late single result cannot attach to another camera');
  assert.equal(e('runOne').disabled,false);
  console.log('Inspection header UI passed: counts, incomplete control, per-camera history, pending/failure/retry, late responses, header buttons and keyboard safeguards');

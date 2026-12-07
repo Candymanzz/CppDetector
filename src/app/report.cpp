@@ -44,7 +44,7 @@ int runReport(App& app, const fs::path& output, int camera, int limit, bool inje
     if(!out)throw std::runtime_error("cannot create report: "+output.string());
     auto snapshot=app.state();
     std::ofstream manifest(output.string()+".manifest.json");
-    manifest << json{{"schema_version",1},{"engine",kInspectionEngine},{"camera_filter",camera},
+    manifest << json{{"schema_version",1},{"engine",kInspectionEngine},{"opencv_threads",cv::getNumThreads()},{"camera_filter",camera},
         {"limit_per_camera",limit},{"defect_injected",injectDefect},{"state",snapshot}}.dump(2);
     if(!manifest)throw std::runtime_error("cannot write manifest");
     json summaries=json::array();int frames=0,errors=0;
@@ -91,7 +91,7 @@ int runReport(App& app, const fs::path& output, int camera, int limit, bool inje
             {"surface_defect_count",distribution(defects)}});
         std::cerr<<"camera "<<id<<": "<<attempted<<" frames, "<<failed<<" errors\n";
     }
-    json summary={{"schema_version",1},{"frames",frames},{"errors",errors},{"cameras",summaries},
+    json summary={{"schema_version",1},{"opencv_threads",cv::getNumThreads()},{"frames",frames},{"errors",errors},{"cameras",summaries},
         {"accuracy",nullptr},{"accuracy_note","No ground-truth labels; verdict counts are not accuracy."},
         {"wall_ms",std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count()}};
     roundNumbers(summary);

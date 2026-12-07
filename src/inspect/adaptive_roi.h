@@ -16,6 +16,7 @@ struct AdaptiveRoiResult {
     std::string reason;
     int features = 0, tracked = 0, inliers = 0;
     double coverage = 0, residual = 0, ms = 0;
+    double trackingMs = 0, mappingMs = 0, flowMs = 0;
     // Normalised reference -> current: X'=a0+a1*X+a2*Y+a3*X^2; Y'=b0+b1*X+b2*Y.
     // Seven global coefficients, never an independently deformable field per defect.
     std::array<double, 7> model{0,1,0,0,0,0,1};

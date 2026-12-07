@@ -1,5 +1,5 @@
 // CppDetector: reference-based frame inspection with a web test UI.
-// Usage: cppdetector [--frames DIR] [--port N] [--web DIR] [--bench [--dataset-only] [--verbose]]
+// Usage: cppdetector [--frames DIR] [--port N] [--web DIR] [--opencv-threads 1..8] [--bench [--dataset-only] [--verbose]]
 // Numerical report: --report FILE.jsonl [--camera 0..9] [--limit N] [--defect] [--data DIR]
 #include "app/app.h"
 #include "app/bench.h"
@@ -13,12 +13,12 @@
 #endif
 
 int main(int argc, char** argv) {
-    cv::setNumThreads(1); // identical to the production service: parallelism comes from cameras
+    cv::setNumThreads(1); // direct CLI default; the UI launcher explicitly selects four
     namespace fs = std::filesystem;
     fs::path frames = fs::path(CD_SOURCE_DIR) / "frames36";
     fs::path webDir = fs::path(CD_SOURCE_DIR) / "web";
     fs::path data = fs::path(CD_SOURCE_DIR);
-    int port = 8080;
+    int port = 8080, opencvThreads = 1;
     bool bench = false;
     fs::path report;
     int reportCamera=-1, reportLimit=0;
@@ -26,6 +26,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         std::string k = argv[i];
         if (k == "--bench") bench = true;
+        else if (i + 1 < argc && k == "--opencv-threads") opencvThreads = std::stoi(argv[++i]);
         else if (i + 1 < argc && k == "--report") report = argv[++i];
         else if (i + 1 < argc && k == "--camera") reportCamera = std::stoi(argv[++i]);
         else if (i + 1 < argc && k == "--limit") reportLimit = std::stoi(argv[++i]);
@@ -35,6 +36,8 @@ int main(int argc, char** argv) {
         else if (i + 1 < argc && k == "--data") data = argv[++i];
         else if (i + 1 < argc && k == "--web") webDir = argv[++i];
     }
+    if(opencvThreads<1||opencvThreads>8){std::cerr<<"--opencv-threads must be 1..8\n";return 1;}
+    cv::setNumThreads(opencvThreads);
     if (bench) return cd::runBench(frames, std::vector<std::string>(argv + 1, argv + argc));
     if (reportCamera < -1 || reportCamera >= cd::kCameras || reportLimit < 0) {
         std::cerr << "--camera must be 0..9; --limit must be >= 0\n";return 1;

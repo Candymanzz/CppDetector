@@ -5,7 +5,8 @@ param(
     [ValidateRange(0,2147483647)][int]$Limit = 0,
     [switch]$InjectDefect,
     [string]$ExePath,
-    [string]$DataDir
+    [string]$DataDir,
+    [ValidateRange(1,8)][int]$OpenCvThreads = 1
 )
 $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path -Parent $PSScriptRoot
@@ -23,7 +24,7 @@ if (-not $ExePath) {
 }
 $Frames = (Get-Item -LiteralPath $Frames).FullName.TrimEnd([char[]]'\/')
 $Output = [System.IO.Path]::GetFullPath($Output)
-$reportArgs = @('--frames', $Frames, '--data', $DataDir, '--report', $Output)
+$reportArgs = @('--frames', $Frames, '--data', $DataDir, '--report', $Output, '--opencv-threads', "$OpenCvThreads")
 if ($Camera -ge 0) { $reportArgs += @('--camera', "$Camera") }
 if ($Limit -gt 0) { $reportArgs += @('--limit', "$Limit") }
 if ($InjectDefect) { $reportArgs += '--defect' }

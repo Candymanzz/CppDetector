@@ -329,11 +329,13 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
         auto collect = [&](int threshold, const cv::Mat& mask) {
             cv::Mat binary = anomalyEnergy(diff, threshold) > 0;
             if (!mask.empty()) binary.setTo(0, mask == 0);
+            if(!cv::countNonZero(binary))return;
+            const auto bounds=cv::boundingRect(binary);
             cv::Mat labels, stats, centroids;
-            const int count = cv::connectedComponentsWithStats(binary, labels, stats, centroids, 8, CV_32S);
+            const int count = cv::connectedComponentsWithStats(binary(bounds), labels, stats, centroids, 8, CV_32S);
             for (int label = 1; label < count; ++label)
                 if (stats.at<int>(label, cv::CC_STAT_AREA) >= std::max(1.0, s.minBlobArea * scale * scale))
-                    originalKept.setTo(255, labels == label);
+                    originalKept(bounds).setTo(255, labels == label);
         };
         collect(thr, {});
         if (sensitivity > 0.0 && sensitivity < 1.0 && prep->upperCornerArea > 0)
@@ -396,7 +398,9 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
     }
     cv::Mat energy = anomalyEnergy(diff, thr);
     cv::Mat labels, stats, centroids;
-    const int components = cv::connectedComponentsWithStats(energy > 0, labels, stats, centroids, 8, CV_32S);
+    const cv::Mat binary=energy>0;
+    const auto componentBounds=cv::boundingRect(binary);
+    const int components = componentBounds.empty()?1:cv::connectedComponentsWithStats(binary(componentBounds), labels, stats, centroids, 8, CV_32S);
     const double minArea = std::max(1.0, s.minBlobArea * scale * scale);
     cv::Mat kept = cv::Mat::zeros(diff.size(), CV_8U);
     out.pixelThreshold = thr;
@@ -408,9 +412,10 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
             out.largestDroppedBlob = std::max(out.largestDroppedBlob, static_cast<double>(area));
             continue;
         }
-        const cv::Rect bb(stats.at<int>(label, cv::CC_STAT_LEFT), stats.at<int>(label, cv::CC_STAT_TOP),
+        const cv::Rect localBox(stats.at<int>(label, cv::CC_STAT_LEFT), stats.at<int>(label, cv::CC_STAT_TOP),
                           stats.at<int>(label, cv::CC_STAT_WIDTH), stats.at<int>(label, cv::CC_STAT_HEIGHT));
-        const cv::Mat blobMask = labels(bb) == label;
+        const auto bb=localBox+componentBounds.tl();
+        const cv::Mat blobMask = labels(localBox) == label;
         kept(bb).setTo(255, blobMask);
         double mx = 0;
         cv::minMaxLoc(diff(bb), nullptr, &mx, nullptr, nullptr, blobMask);
@@ -442,15 +447,18 @@ InspectOutcome inspectFrame(const Reference& ref, const cv::Mat& bgr, const Sett
         cv::Mat cornerEnergy = anomalyEnergy(diff, out.upperCornerPixelThreshold);
         cornerEnergy.setTo(0, prep->upperCornerMask == 0);
         cv::Mat cornerLabels, cornerStats, cornerCentroids;
-        const int cornerComponents = cv::connectedComponentsWithStats(cornerEnergy > 0,
-            cornerLabels, cornerStats, cornerCentroids, 8, CV_32S);
+        const auto cornerBounds=cv::boundingRect(prep->upperCornerMask);
+        const cv::Mat cornerBinary=cornerEnergy(cornerBounds)>0;
+        const int cornerComponents = cv::countNonZero(cornerBinary)?cv::connectedComponentsWithStats(cornerBinary,
+            cornerLabels, cornerStats, cornerCentroids, 8, CV_32S):1;
         bool addedPixels = false;
         for (int label = 1; label < cornerComponents; ++label) {
             if (cornerStats.at<int>(label, cv::CC_STAT_AREA) < minArea) continue;
-            const cv::Rect bb(cornerStats.at<int>(label, cv::CC_STAT_LEFT),
+            const cv::Rect localBox(cornerStats.at<int>(label, cv::CC_STAT_LEFT),
                 cornerStats.at<int>(label, cv::CC_STAT_TOP), cornerStats.at<int>(label, cv::CC_STAT_WIDTH),
                 cornerStats.at<int>(label, cv::CC_STAT_HEIGHT));
-            const cv::Mat blob = cornerLabels(bb) == label;
+            const auto bb=localBox+cornerBounds.tl();
+            const cv::Mat blob = cornerLabels(localBox) == label;
             cv::Mat extra;
             cv::bitwise_and(blob, kept(bb) == 0, extra);
             addedPixels = addedPixels || cv::countNonZero(extra) > 0;
@@ -527,6 +535,14 @@ cv::Mat placeInCanvas(const InspectOutcome& out, const cv::Mat& regionImg) {
 }
 
 cv::Mat buildHeatmap(const InspectOutcome& out, const NormPolygon& roi, int maxWidth) {
+    // An empty accepted mask stays exactly zero through energy/halo/masking.
+    // Avoid full-image filtering on the common clean-frame path.
+    if(!out.kept.empty() && cv::countNonZero(out.kept)==0) {
+        auto size=out.workSize;
+        if(maxWidth>0 && size.width>maxWidth)
+            size={maxWidth,std::max(1,cvRound(size.height*double(maxWidth)/size.width))};
+        return cv::Mat::zeros(size,CV_8U);
+    }
     // Only scored components are visible; the halo below is decorative and adds no scored area.
     cv::Mat core = out.scoredEnergy.empty() ? anomalyEnergy(out.diff, out.pixelThreshold) : out.scoredEnergy.clone();
     core.setTo(0, out.kept == 0);

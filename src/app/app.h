@@ -4,6 +4,7 @@
 #include "../production/service/service.h"
 #include "../inspect/inspector.h"
 #include "../inspect/seam.h"
+#include "../inspect/tuning.h"
 #include <atomic>
 #include <array>
 #include <filesystem>
@@ -44,6 +45,13 @@ public:
     bool confirmSeamReference(int cam,json& result,std::string& error);
     json inspectAll(int cam, bool defect, std::string& err);
     bool autoRoi(int cam, const std::string& frame, std::vector<cv::Point>& out, std::string& err);
+    json tuningState(int cam,std::string& error);
+    json tuningLabels(int cam,const json& body,std::string& error);
+    json tuningPreview(int cam,const json& body,std::string& error);
+    json tuningStart(int cam,const json& body,std::string& error);
+    json tuningStatus(int cam,std::string& error);
+    json tuningCancel(int cam,const std::string& id,std::string& error);
+    json tuningApply(int cam,const std::string& id,std::string& error);
     std::vector<std::string> testFiles() const;                  // images in <frames>/../test-pr-ph
     bool readTestFile(const std::string& name, cv::Mat& out) const;
     void setRunning(bool on) { running_ = on; }
@@ -82,6 +90,7 @@ private:
         std::vector<uchar> seamMask;
         std::array<std::vector<uchar>,3> comparisonMaps;
         uint64_t ver = 0;
+        uint64_t tuningRevision = 0;
         size_t cursor = 0;
         int64_t lastRejectSaveMs = 0;
     };
@@ -89,6 +98,9 @@ private:
     fs::path refImagePath(int cam) const { return cfgPath_.parent_path() / ("ref_" + cfgPath_.stem().string() + "_cam" + std::to_string(cam) + ".png"); }
     bool validCam(int cam) const { return cam >= 0 && cam < kCameras; }
     bool readFrame(Cam& c, const std::string& frame, cv::Mat& out);
+    TuningSnapshot tuningSnapshot(int cam);
+    fs::path tuningLabelPath(int cam,const std::string& reference) const;
+    json readTuningLabels(int cam,const std::string& reference) const;
     json inspectLocked(Cam& c, int id, const cv::Mat& img, const std::string& name,
                        const std::string& source, bool defect, bool keepOverlay = true);
     void rebuild(Cam& c);
@@ -116,6 +128,8 @@ private:
     std::atomic<uint64_t> batch_{0};
     std::atomic<double> batchMs_{0}, batchMaxFrameMs_{0};
     std::thread worker_;
+    std::mutex tuningLabelsMutex_;
+    TuningController tuner_;
 };
 
 }

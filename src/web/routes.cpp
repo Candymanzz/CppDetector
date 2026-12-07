@@ -44,6 +44,26 @@ bool uploadedImage(const httplib::Request& req, cv::Mat& img, std::string& name)
 } // namespace
 
 void registerRoutes(httplib::Server& svr, App& app) {
+    svr.Get("/api/tuning",[&](const httplib::Request& req,httplib::Response& res){
+        std::string error;auto result=app.tuningState(intParam(req,"cam"),error);if(!error.empty())return sendError(res,error);sendJson(res,result);
+    });
+    svr.Get("/api/tuning/job",[&](const httplib::Request& req,httplib::Response& res){
+        std::string error;auto result=app.tuningStatus(intParam(req,"cam"),error);if(!error.empty())return sendError(res,error);sendJson(res,result);
+    });
+    for(const auto& route:std::vector<std::string>{"labels","preview","start","cancel","apply"}) {
+        svr.Post("/api/tuning/"+route,[&,route](const httplib::Request& req,httplib::Response& res){
+            auto body=json::parse(req.body,nullptr,false);if(!body.is_object())return sendError(res,"Ожидается JSON-объект");
+            const int cam=intParam(req,"cam");std::string error;json result;
+            if(route=="labels")result=app.tuningLabels(cam,body,error);
+            if(route=="preview")result=app.tuningPreview(cam,body,error);
+            if(route=="start")result=app.tuningStart(cam,body,error);
+            if(route=="cancel"||route=="apply") {
+                if(!body.contains("id")||!body["id"].is_string())return sendError(res,"Не указан подбор");
+                result=route=="apply"?app.tuningApply(cam,body["id"],error):app.tuningCancel(cam,body["id"],error);
+            }
+            if(!error.empty())return sendError(res,error);sendJson(res,result);
+        });
+    }
     svr.Get("/api/learning", [&](const httplib::Request& req, httplib::Response& res) {
         sendJson(res, {{"cases", app.learnedCases(intParam(req,"cam"))}});
     });

@@ -1,10 +1,12 @@
 ﻿# Starts CppDetector (no build) and opens the UI. Ctrl+C stops it.
 #   .\run.ps1                         frames36 next to the project, http://localhost:8080
 #   .\run.ps1 -Port 8081 -Frames D:\Pj\CppDetector\frames36 [-NoBrowser]
+#   -OpenCvThreads 4 is the measured UI default; use 1 to restore camera-only parallelism.
 param(
     [int]$Port = 8080,
     [string]$Frames = '',
     [string]$Config = 'Release',
+    [ValidateRange(1,8)][int]$OpenCvThreads = 4,
     [switch]$NoBrowser
 )
 . (Join-Path $PSScriptRoot 'scripts\common.ps1')
@@ -40,5 +42,5 @@ if (-not $NoBrowser) {
     Start-Job -ScriptBlock { param($u) Start-Sleep -Seconds 2; Start-Process $u } -ArgumentList $url | Out-Null
 }
 Set-Location $script:ProjectDir
-& $exe --frames $Frames --port $Port
+& $exe --frames $Frames --port $Port --opencv-threads $OpenCvThreads
 exit $LASTEXITCODE

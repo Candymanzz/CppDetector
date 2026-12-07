@@ -45,11 +45,60 @@ cv::Mat prepareComparisonChroma(const cv::Mat& bgr,cv::Size size) {
     return chroma;
 }
 
-cv::Mat compareChroma(const cv::Mat& ref,const cv::Mat& cur,const cv::Mat& mask,
-    cv::Size kernelSize,double colorThreshold,double sensitivity) {
-    cv::Mat lower=ref.clone(),upper=ref.clone();lower.setTo(cv::Scalar::all(255),mask==0);upper.setTo(cv::Scalar::all(0),mask==0);
+ChromaEnvelope prepareChromaEnvelope(const cv::Mat& ref,cv::Size kernelSize,const cv::Mat& mask) {
+    ChromaEnvelope result;result.kernel=kernelSize;
     const auto kernel=cv::getStructuringElement(cv::MORPH_RECT,kernelSize);
+    result.mask=mask.empty()?cv::Mat(ref.size(),CV_8U,cv::Scalar(255)):mask.clone();
+    auto lower=ref.clone(),upper=ref.clone();const cv::Mat outside=result.mask==0;
+    lower.setTo(cv::Scalar::all(255),outside);upper.setTo(cv::Scalar::all(0),outside);
+    cv::erode(lower,result.lower,kernel);cv::dilate(upper,result.upper,kernel);
+    return result;
+}
+
+cv::Mat compareChroma(const cv::Mat& ref,const cv::Mat& cur,const cv::Mat& mask,
+    cv::Size kernelSize,double colorThreshold,double sensitivity,ChromaTiming* timing,const ChromaEnvelope* cached) {
+    const auto start=std::chrono::steady_clock::now();
+    const auto kernel=cv::getStructuringElement(cv::MORPH_RECT,kernelSize);
+    if(cached && cached->kernel==kernelSize && cached->lower.size()==ref.size() && cached->upper.size()==ref.size() &&
+       cached->mask.size()==mask.size() && cv::countNonZero(mask&~cached->mask)==0) {
+        cv::Mat affected;cv::dilate(cached->mask&~mask,affected,kernel,{-1,-1},1,cv::BORDER_CONSTANT,0);
+        const cv::Mat boundary=mask&affected;
+        // Recompute only neighborhoods touching this frame's actual mask.
+        // Dense exclusions use the full masked implementation instead.
+        if(cv::countNonZero(boundary)<=mask.total()/5) {
+            const auto envelopeEnd=std::chrono::steady_clock::now();
+            cv::Mat result=cv::Mat::zeros(mask.size(),CV_8U);
+            const int nativeThreshold=std::max(1,cvRound(80.-75.*std::clamp(sensitivity,0.,1.)));
+            const double squaredThreshold=colorThreshold*colorThreshold;
+            const int rx=kernelSize.width/2,ry=kernelSize.height/2;
+            for(int y=0;y<mask.rows;++y) {
+                const auto* valid=mask.ptr<uchar>(y);const auto* changed=affected.ptr<uchar>(y);
+                const auto* current=cur.ptr<cv::Vec2b>(y);
+                const auto* lower=cached->lower.ptr<cv::Vec2b>(y);const auto* upper=cached->upper.ptr<cv::Vec2b>(y);
+                auto* output=result.ptr<uchar>(y);
+                for(int x=0;x<mask.cols;++x)if(valid[x]) {
+                    cv::Vec2b lo=lower[x],hi=upper[x];
+                    if(changed[x]) {
+                        lo={255,255};hi={0,0};
+                        for(int sy=std::max(0,y-ry);sy<=std::min(mask.rows-1,y+ry);++sy) {
+                            const auto* active=mask.ptr<uchar>(sy);const auto* values=ref.ptr<cv::Vec2b>(sy);
+                            for(int sx=std::max(0,x-rx);sx<=std::min(mask.cols-1,x+rx);++sx)if(active[sx])
+                                for(int c=0;c<2;++c){lo[c]=std::min(lo[c],values[sx][c]);hi[c]=std::max(hi[c],values[sx][c]);}
+                        }
+                    }
+                    int squared=0;
+                    for(int c=0;c<2;++c){const int d=std::max({0,int(lo[c])-current[x][c],int(current[x][c])-hi[c]});squared+=d*d;}
+                    if(squared>squaredThreshold)output[x]=cv::saturate_cast<uchar>(std::sqrt(double(squared))*nativeThreshold/colorThreshold);
+                }
+            }
+            if(timing){timing->envelopeMs=std::chrono::duration<double,std::milli>(envelopeEnd-start).count();
+                timing->distanceMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-envelopeEnd).count();}
+            return result;
+        }
+    }
+    cv::Mat lower=ref.clone(),upper=ref.clone();lower.setTo(cv::Scalar::all(255),mask==0);upper.setTo(cv::Scalar::all(0),mask==0);
     cv::erode(lower,lower,kernel);cv::dilate(upper,upper,kernel);
+    const auto envelopeEnd=std::chrono::steady_clock::now();
     cv::Mat a,b,delta;cv::subtract(lower,cur,a);cv::subtract(cur,upper,b);cv::max(a,b,delta);
     cv::Mat result=cv::Mat::zeros(mask.size(),CV_8U);
     const int nativeThreshold=std::max(1,cvRound(80.-75.*std::clamp(sensitivity,0.,1.)));
@@ -60,6 +109,10 @@ cv::Mat compareChroma(const cv::Mat& ref,const cv::Mat& cur,const cv::Mat& mask,
             const auto d=row[x];const int squared=int(d[0])*d[0]+int(d[1])*d[1];
             if(squared>squaredThreshold)output[x]=cv::saturate_cast<uchar>(std::sqrt(double(squared))*nativeThreshold/colorThreshold);
         }
+    }
+    if(timing) {
+        timing->envelopeMs=std::chrono::duration<double,std::milli>(envelopeEnd-start).count();
+        timing->distanceMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-envelopeEnd).count();
     }
     return result;
 }
@@ -91,7 +144,11 @@ void compareSurface(const cv::Mat& ref,const cv::Mat& cur,const cv::Mat& mask,do
         if(luminanceOutput)*luminanceOutput=diff.clone();
         const int tileSize=std::max(16,cvRound(64*scale));
         const int rx=(out.envelopeKernel.width-1)/2,ry=(out.envelopeKernel.height-1)/2;
-        for(int top=0;top<ref.rows;top+=tileSize)for(int left=0;left<ref.cols;left+=tileSize) {
+        // Without local matching/budget the whole-image max is identical to
+        // visiting every tile, and luminanceOutput already holds the gray diff.
+        if(!options.paired && !options.budget) {
+            if(!colorEvidence.empty())cv::max(diff,colorEvidence,diff);
+        } else for(int top=0;top<ref.rows;top+=tileSize)for(int left=0;left<ref.cols;left+=tileSize) {
             const cv::Rect tile(left,top,std::min(tileSize,ref.cols-left),std::min(tileSize,ref.rows-top));
             const int area=cv::countNonZero(mask(tile));if(!area)continue;
             if(options.paired && (rx||ry) && cv::countNonZero(rawFlags(tile))>=4) {

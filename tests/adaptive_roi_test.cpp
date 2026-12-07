@@ -48,6 +48,23 @@ void geometryAndDefects() {
             auto clean=inspector.inspect(current,p);
             std::cout<<"clean scale="<<scale<<" valid="<<clean.adaptive.valid<<" score="<<clean.score<<" inliers="<<clean.adaptive.inliers<<" residual="<<clean.adaptive.residual<<" reason="<<clean.reason<<"\n";
             require(clean.adaptive.valid&&clean.controlComplete,"known smooth transform must register");
+            // Validate dense inverse geometry against the previous iterative
+            // solver, independently of image verdicts and display interpolation.
+            for(int y=0;y<ref.rows;y+=31)for(int x=0;x<ref.cols;x+=29) {
+                const auto& m=clean.adaptive.model;
+                const double tx=double(x)/ref.cols-.5,ty=double(y)/ref.rows-.5;
+                double rx=tx;
+                for(int k=0;k<6;++k) {
+                    const double ry=(ty-m[4]-m[5]*rx)/m[6];
+                    const double value=m[0]+m[1]*rx+m[2]*ry+m[3]*rx*rx-tx;
+                    rx-=value/std::max(.3,m[1]+2*m[3]*rx-m[2]*m[5]/m[6]);
+                }
+                const double ry=(ty-m[4]-m[5]*rx)/m[6];
+                require(std::abs(clean.adaptive.inverseX.at<float>(y,x)-(rx+.5)*ref.cols)<.001,
+                    "closed-form inverse X agrees with iterative geometry");
+                require(std::abs(clean.adaptive.inverseY.at<float>(y,x)-(ry+.5)*ref.rows)<.001,
+                    "closed-form inverse Y agrees with iterative geometry");
+            }
             require(!clean.reject,"clean transformed label must pass");
             const auto center=clean.adaptive.toCurrent({320,240});
             require(cv::norm(center-cv::Point2f(float((model[0]+.5)*640),float((model[4]+.5)*480)))<2,"known center accuracy");

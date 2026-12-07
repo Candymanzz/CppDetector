@@ -13,8 +13,11 @@ struct ComparisonOptions {
 };
 
 cv::Mat prepareComparisonChroma(const cv::Mat& bgr,cv::Size size);
+struct ChromaTiming {double envelopeMs=0, distanceMs=0;};
+struct ChromaEnvelope {cv::Mat lower,upper,mask;cv::Size kernel;};
+ChromaEnvelope prepareChromaEnvelope(const cv::Mat& reference,cv::Size kernel,const cv::Mat& mask={});
 cv::Mat compareChroma(const cv::Mat& reference,const cv::Mat& current,const cv::Mat& mask,
-    cv::Size kernel,double colorThreshold,double sensitivity);
+    cv::Size kernel,double colorThreshold,double sensitivity,ChromaTiming* timing=nullptr,const ChromaEnvelope* cached=nullptr);
 
 // Current/reference are the same post-registration, post-photometry gray images
 // used by the native comparison. All output masks stay inside the checked ROI.

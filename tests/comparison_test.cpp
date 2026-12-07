@@ -31,10 +31,43 @@ cas::InspectOutcome compare(const cv::Mat& ref,const cv::Mat& cur,const cv::Mat&
     cas::Settings settings;cas::InspectOutcome out;out.envelopeKernel={2*radius+1,2*radius+1};
     diff=envelope(ref,cur,radius);diff.setTo(0,mask==0);cd::compareSurface(ref,cur,mask,1,settings,options,diff,out);return out;
 }
+void cachedChromaParity() {
+    cv::Mat reference(113,151,CV_8UC2),current(reference.size(),reference.type());
+    cv::RNG rng(1761);rng.fill(reference,cv::RNG::UNIFORM,0,256);rng.fill(current,cv::RNG::UNIFORM,0,256);
+    const auto original=reference.clone();
+    for(auto bounds:std::vector<cv::Rect>{{0,0,151,113},{7,11,117,87}}) {
+        const cv::Mat ref=reference(bounds),cur=current(bounds);
+        for(cv::Size kernel:std::vector<cv::Size>{{1,1},{3,7},{11,11},{21,5}}) {
+            const auto cached=cd::prepareChromaEnvelope(ref,kernel);
+            for(int kind=0;kind<4;++kind) {
+                cv::Mat mask(ref.size(),CV_8U,cv::Scalar(255));
+                if(kind==1){cv::rectangle(mask,{0,0,mask.cols,4},0,-1);cv::circle(mask,{40,35},7,0,-1);}
+                if(kind==2){mask.setTo(0);cv::fillPoly(mask,std::vector<std::vector<cv::Point>>{{{5,3},{mask.cols-2,8},{mask.cols-15,mask.rows-2},{11,mask.rows-12}}},255);}
+                if(kind==3){rng.fill(mask,cv::RNG::UNIFORM,0,2);mask*=255;}
+                for(double sensitivity:{.5,.85}) {
+                    const auto baseline=cd::compareChroma(ref,cur,mask,kernel,8,sensitivity);
+                    const auto fast=cd::compareChroma(ref,cur,mask,kernel,8,sensitivity,nullptr,&cached);
+                    require(cv::norm(baseline,fast,cv::NORM_INF)==0,
+                        "cached chroma equals full masked envelope, including holes, borders, strided crops and dense-mask fallback");
+                }
+                if(kind!=3) {
+                    const auto maskedCache=cd::prepareChromaEnvelope(ref,kernel,mask);
+                    cv::Mat clipped=mask.clone();cv::rectangle(clipped,{0,clipped.rows-9,clipped.cols,9},0,-1);
+                    const auto expected=cd::compareChroma(ref,cur,clipped,kernel,12,.85);
+                    const auto actual=cd::compareChroma(ref,cur,clipped,kernel,12,.85,nullptr,&maskedCache);
+                    require(cv::norm(expected,actual,cv::NORM_INF)==0,
+                        "cached nominal ROI stays exact when this frame loses boundary coverage");
+                }
+            }
+        }
+    }
+    require(cv::norm(reference,original,cv::NORM_INF)==0,"chroma cache never changes reference pixels");
+}
 }
 int main(int argc,char** argv) {
     try {
         cv::setNumThreads(1);
+        cachedChromaParity();
         if(argc==3&&std::string(argv[1])=="--fixtures") {
             const auto directory=std::filesystem::path(argv[2]);std::filesystem::create_directories(directory);
             auto base=texture(),cut=base.clone();cv::rectangle(cut,{100,7,12,3},cv::Scalar(230),-1);

@@ -17,7 +17,8 @@ param(
     [switch]$CheckOnly,
     [int]$Port = 8081,
     [string]$Frames = '',
-    [string]$Config = 'Release'
+    [string]$Config = 'Release',
+    [ValidateRange(1,8)][int]$OpenCvThreads = 4
 )
 . (Join-Path $PSScriptRoot 'scripts\common.ps1')
 $started = Get-Date
@@ -90,5 +91,5 @@ catch {
 if ($NoRun) { exit 0 }
 
 Write-Step 'Run'
-& (Join-Path $PSScriptRoot 'run.ps1') -Port $Port -Frames $Frames -Config $Config
+& (Join-Path $PSScriptRoot 'run.ps1') -Port $Port -Frames $Frames -Config $Config -OpenCvThreads $OpenCvThreads
 exit $LASTEXITCODE

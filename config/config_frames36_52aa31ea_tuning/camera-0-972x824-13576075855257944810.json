@@ -1,0 +1,153 @@
+{
+  "labels": {
+    "f_0000159": {
+      "image_fingerprint": "972x824-6890414432650523045",
+      "label": "bad",
+      "regions": [
+        [
+          742,
+          44,
+          38,
+          30
+        ]
+      ],
+      "source": "manual"
+    },
+    "f_0000160": {
+      "image_fingerprint": "972x824-12790550252334409648",
+      "label": "bad",
+      "regions": [
+        [
+          738,
+          150,
+          39,
+          40
+        ]
+      ],
+      "source": "manual"
+    },
+    "f_0000161": {
+      "image_fingerprint": "972x824-489774797104477899",
+      "label": "bad",
+      "regions": [
+        [
+          352,
+          176,
+          96,
+          157
+        ],
+        [
+          378,
+          190,
+          58,
+          80
+        ]
+      ],
+      "source": "manual"
+    },
+    "f_0000162": {
+      "image_fingerprint": "972x824-9365416521915799367",
+      "label": "good",
+      "regions": [],
+      "source": "manual"
+    },
+    "f_0000163": {
+      "image_fingerprint": "972x824-14528276511869607880",
+      "label": "good",
+      "regions": [],
+      "source": "manual"
+    },
+    "f_0000164": {
+      "image_fingerprint": "972x824-17352742163923930932",
+      "label": "good",
+      "regions": [],
+      "source": "manual"
+    },
+    "f_0000165": {
+      "image_fingerprint": "972x824-3866880528978283634",
+      "label": "good",
+      "regions": [],
+      "source": "manual"
+    },
+    "f_0000166": {
+      "image_fingerprint": "972x824-8563511641890143711",
+      "label": "good",
+      "regions": [],
+      "source": "inspection"
+    },
+    "f_0000167": {
+      "image_fingerprint": "972x824-10990931623802268313",
+      "label": "good",
+      "regions": [],
+      "source": "manual"
+    },
+    "f_0000168": {
+      "image_fingerprint": "972x824-16134658214013773053",
+      "label": "good",
+      "regions": [],
+      "source": "inspection"
+    },
+    "f_0000169": {
+      "image_fingerprint": "972x824-7129142541316285554",
+      "label": "good",
+      "regions": [],
+      "source": "inspection"
+    },
+    "f_0000170": {
+      "image_fingerprint": "972x824-9527110097643144158",
+      "label": "good",
+      "regions": [],
+      "source": "inspection"
+    },
+    "f_0000171": {
+      "image_fingerprint": "972x824-12223907274681679834",
+      "label": "good",
+      "regions": [],
+      "source": "inspection"
+    },
+    "f_0000172": {
+      "image_fingerprint": "972x824-9745883693876615182",
+      "label": "good",
+      "regions": [],
+      "source": "inspection"
+    },
+    "f_0000173": {
+      "image_fingerprint": "972x824-17227253135271264823",
+      "label": "good",
+      "regions": [],
+      "source": "inspection"
+    },
+    "f_0000174": {
+      "image_fingerprint": "972x824-16261660661678078493",
+      "label": "good",
+      "regions": [],
+      "source": "inspection"
+    },
+    "f_0000175": {
+      "image_fingerprint": "972x824-13657041706157109332",
+      "label": "good",
+      "regions": [],
+      "source": "manual"
+    },
+    "f_0000176": {
+      "image_fingerprint": "972x824-7718675824569628032",
+      "label": "good",
+      "regions": [],
+      "source": "manual"
+    },
+    "f_0000177": {
+      "image_fingerprint": "972x824-14664199066692802856",
+      "label": "good",
+      "regions": [],
+      "source": "manual"
+    },
+    "f_0000178": {
+      "image_fingerprint": "972x824-12235657972062927171",
+      "label": "good",
+      "regions": [],
+      "source": "manual"
+    }
+  },
+  "reference_fingerprint": "972x824-13576075855257944810",
+  "schema_version": 1
+}

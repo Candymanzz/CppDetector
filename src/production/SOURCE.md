@@ -1,3 +1,12 @@
+# Local performance changes — 2026-12-04
+
+Standalone core/inspector.cpp now crops connected-component work to nonzero
+support and skips heatmap filtering for an empty accepted mask. Thresholds,
+pixel areas, score and masks retain their existing semantics. This is a local
+optimization, not a new upstream import; provenance below remains historical.
+32 CTest passed; real-frame/defect comparisons retained numerical outputs.
+[Changes, timings and limits](../../docs/kb/camera3-performance-2026-12-04.md).
+
 # Optional difference/pose experiment — 2026-12-03
 
 Local `DifferenceComparison` is default-empty and runs after photometry/envelope,

@@ -1,3 +1,34 @@
+# Camera1 tuning evidence — 2026-12-04
+
+The new defaults are inspection predictions for operator correction, not external
+ground truth; manual labels win and every bad still needs a region. Coupled seeds
+fix a search plateau; no claim of exhaustive optimisation.128 tested settings on
+camera1 still miss160 in the best zero-false result over20 labels. Full99-frame
+validation has additional rejects/registration failures. The conflicting proposal
+was not applied. [Evidence and open limits](camera1-tuning-prefill-2026-12-04.md).
+
+# Automatic tuning limits — 2026-12-04
+
+One background job/App; up to100 labelled frames and16 boxes/frame; UI pages20.
+Both classes and boxes on bad frames are required. No incomplete control, false
+rejects or missed marked regions are allowed for Apply. Search is bounded (UI64,
+API1..128); conflict means no solution among tested variants, not a proof over
+all settings. Mean analysis timing is measured separately from HTTP/full cycle.
+Profile/reference/learning/label/source changes invalidate a ready candidate.
+The operator reviews more frames and corrects labels; no automatic holdout split.
+[Details, checked behavior and remaining validation](auto-tuning-2026-12-04.md).
+
+# Performance target scopes — 2026-12-04
+
+The owner's new80ms goal concerns the camera-3 analysis value (previously160ms).
+The local result is77ms mean /80.4ms p95, about99ms full HTTP response. Existing
+C1's500ms ten-camera machine-cycle target remains open: a selected10-camera
+HTTP batch still takes about3.2s. Never substitute one-camera latency for that
+deadline. UI scripts now explicitly use4 OpenCV threads after1/2/4 load checks;
+CLI defaults to1 and supports the override. Profile/scale/defect thresholds must
+not be silently weakened to claim this speedup.
+[Evidence and remaining limitations](camera3-performance-2026-12-04.md).
+
 # Local photometry must stay bounded — 2026-12-02
 
 The owner authorised a standalone lighting-correction experiment. It must remain

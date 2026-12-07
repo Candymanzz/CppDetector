@@ -42,6 +42,7 @@ json App::learnRegion(int cam, const json& body, std::string& err) {
             auto item=store.add(c.product,c.geometricImage,c.geometricValid,scope,source);
             item["display_bbox"]=b;
             auto prepared=c.insp.setGeometricLearned(store.active(c.product));
+            ++c.tuningRevision;
             return {{"saved",true},{"accepted_cases",json::array({item})},{"geometric",prepared}};
         }
         cv::Mat pixels=c.inspected;
@@ -64,6 +65,7 @@ json App::learnRegion(int cam, const json& body, std::string& err) {
         json features;
         if(c.p.featureLearning.enabled)features=c.insp.setFeatureLearned(store.reference(c.product)->learned());
         else c.insp.setLearned(store.reference(c.product)->learned());
+        ++c.tuningRevision;
         return {{"saved",true},{"accepted_cases",json::array({item})},{"features",features}};
     } catch (const std::exception& e) { err=e.what(); return {}; }
 }
@@ -84,13 +86,14 @@ bool App::deleteLearned(int cam,const std::string& id,std::string& err) {
         if(c.p.geometricLearningEnabled) {
             auto& store=geometricStore();
             if(!store.remove(c.product,id)){err="case not found";return false;}
-            c.insp.setGeometricLearned(store.active(c.product));return true;
+            c.insp.setGeometricLearned(store.active(c.product));++c.tuningRevision;return true;
         }
         auto& store=c.p.featureLearning.enabled?featureStore():learning_;
         bool found=false;
         for(const auto& item:store.learnedCases(c.product)) if(item.at("id")==id) found=true;
         if(!found) {err="case not found";return false;}
         store.deleteLearned(id);
+        ++c.tuningRevision;
         if(c.p.featureLearning.enabled)c.insp.setFeatureLearned(store.reference(c.product)->learned());
         else c.insp.setLearned(store.reference(c.product)->learned());
         return true;

@@ -97,6 +97,8 @@ public:
 private:
     std::shared_ptr<cas::Reference> reference_;
     cv::Mat referenceChroma_;
+    ChromaEnvelope referenceChromaEnvelope_;
+    cv::Rect referenceChromaRegion_;
     std::shared_ptr<const SeamReference> seamReference_;
     std::string seamReferenceReason_;
     std::shared_ptr<const AdaptiveRoiReference> adaptiveReference_;

@@ -6,6 +6,7 @@
 <title>CppDetector</title>
 <link rel="stylesheet" href="style.css?v=seam-plot-20261124a">
 <link rel="stylesheet" href="unwrap.css?v=upload-20261119">
+<link rel="stylesheet" href="tuning.css?v=20261204">
 </head>
 <body>
 <header class="topbar">
@@ -33,6 +34,7 @@
     <div class="inspection-actions">
       <button id="runOne" class="primary" disabled title="Проверить выбранный кадр (Ctrl+Enter; на Mac — Cmd+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">Проверить кадр <kbd>Ctrl+Enter</kbd></button>
       <button id="runAll" disabled title="Проверить все кадры камеры (Ctrl+Shift+Enter; на Mac — Cmd+Shift+Enter)" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter">Проверить все кадры камеры <kbd>Ctrl+Shift+Enter</kbd></button>
+      <button id="autoTune">Подобрать настройки</button>
     </div>
   </div>
 </header>
@@ -300,9 +302,30 @@
     </div>
   </section>
 </main>
+<div id="tuningDialog" class="tuning-dialog" role="dialog" aria-modal="true" aria-labelledby="tuningTitle" hidden>
+  <div class="tuning-shell">
+    <div class="tuning-heading"><h2 id="tuningTitle">Подбор настроек камеры</h2><button id="tuningClose" aria-label="Закрыть подбор настроек">Закрыть ×</button></div>
+    <p class="muted small">Годный / Брак подставлены из текущей проверки. Исправьте ошибки: ложный брак отметьте годным, пропущенный дефект — браком и обведите его. Ваши сохранённые отметки имеют приоритет. Подбор учитывает все отмеченные страницы.</p>
+    <div class="tuning-toolbar"><button id="tuningPrev">←</button><span id="tuningPage"></span><button id="tuningNext">→</button><button id="tuningPreview">Проверить эти кадры</button><button id="tuningGoodPage">Остальные на странице — годные</button><span id="tuningLabelCount" class="muted small"></span></div>
+    <div class="tuning-main">
+      <div id="tuningFrames" class="tuning-frames" aria-label="Кадры для разметки"></div>
+      <div class="tuning-viewer">
+        <div class="row"><b id="tuningFrameName">Выберите кадр</b><label>Показать <select id="tuningView"><option value="before">текущую проверку</option><option value="after">результат подбора</option></select></label></div>
+        <div class="tuning-canvas-wrap"><canvas id="tuningCanvas" aria-label="Области дефектов: выделение прямоугольником"></canvas></div>
+        <p id="tuningRegionInfo" class="muted small">Красные рамки — найденные области. Жёлтые — ваша разметка.</p>
+        <div class="row"><button id="tuningMarkGood">Кадр годный</button><button id="tuningMarkBad">Брак · выделить дефект</button><button id="tuningClearRegions">Убрать области дефекта</button></div>
+      </div>
+    </div>
+    <div class="tuning-controls"><label>Лимит среднего анализа, мс <input id="tuningTimeLimit" type="number" min="1" max="10000" step="1" value="100"></label><button id="tuningStart" class="primary">Подобрать настройки</button><button id="tuningCancel" disabled>Отменить подбор</button><button id="tuningApply" disabled class="primary">Применить к камере</button><button id="tuningRetry" hidden>Повторить сохранение отметок</button></div>
+    <div id="tuningStatus" class="muted small" role="status" aria-live="polite"></div>
+    <div id="tuningError" class="tuning-error" role="alert" hidden></div>
+    <div id="tuningReport" class="tuning-report"></div>
+  </div>
+</div>
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?engine=color-geo-20261203"></script>
+<script src="app.js?engine=tuning-prefill-20261204"></script>
 <script src="learning.js?engine=color-geo-20261203"></script>
+<script src="tuning.js?v=prefill-20261204"></script>
 <script src="exclusions.js?engine=eefefce4-exclusions-v1"></script>
 <script src="unwrap-core.js?v=quality-20261119"></script>
 <script src="unwrap-inspection.js?v=quality-20261119"></script>

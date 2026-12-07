@@ -1,0 +1,16 @@
+.tuning-dialog[hidden]{display:none}
+.tuning-dialog{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;background:#18253680;padding:18px}
+.tuning-shell{background:var(--panel);border-radius:12px;width:min(1540px,100%);height:94vh;box-shadow:0 12px 70px #0005;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.tuning-heading{display:flex;align-items:center;justify-content:space-between;gap:15px}.tuning-heading h2{margin:0}
+.tuning-toolbar,.tuning-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.tuning-controls{border-top:1px solid var(--line);padding-top:10px}
+.tuning-controls input{width:85px}.tuning-shell p{margin:0}.tuning-main{display:grid;grid-template-columns:minmax(350px,1fr) minmax(360px,1.15fr);gap:14px;min-height:320px;flex:1;overflow:hidden}
+.tuning-frames{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.tuning-frame{display:grid;grid-template-columns:52px minmax(120px,1fr) 115px;gap:9px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.tuning-frame.selected{background:#e8f1ff;box-shadow:inset 3px 0 var(--accent)}.tuning-frame img{width:52px;height:47px;object-fit:contain;background:#fff}.tuning-frame b{font-size:12px}.tuning-frame small{display:block;color:var(--muted);font-size:11px}
+.tuning-frame select{width:100%;font-size:12px}.tuning-frame .tuning-warning{color:#a24500}
+.tuning-viewer{min-height:0;display:flex;flex-direction:column;gap:8px}.tuning-viewer .row{justify-content:space-between;flex-wrap:wrap}.tuning-viewer .row label{font-size:12px}
+.tuning-canvas-wrap{min-height:0;flex:1;display:grid;place-items:center;background:#e8ebef;border-radius:8px;overflow:hidden}.tuning-canvas-wrap canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;touch-action:none;cursor:crosshair}
+.tuning-report{max-height:230px;overflow:auto;flex-shrink:0}.tuning-report:empty{display:none}.tuning-report table{width:100%;font-size:12px}.tuning-report .changed{font-weight:700;color:var(--accent)}
+.tuning-error{background:#fff1eb;color:#9e3519;padding:9px;border-radius:6px;white-space:pre-wrap}.tuning-report summary{cursor:pointer;padding:7px 0}.tuning-report .conflict{color:#a23a20}.tuning-report .success{color:#18743c}
+body.tuning-open{overflow:hidden}
+@media(max-width:850px){.tuning-dialog{padding:5px}.tuning-shell{height:98vh;padding:10px}.tuning-main{grid-template-columns:1fr;overflow:auto;min-height:440px}.tuning-frames{max-height:260px;min-height:200px}.tuning-viewer{min-height:340px}.tuning-report{max-height:180px}.tuning-frame{grid-template-columns:42px 1fr 100px}}

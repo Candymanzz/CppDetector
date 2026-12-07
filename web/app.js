@@ -260,6 +260,7 @@ const PARAMS = [
 ];
 
 function selectCam(i) {
+  window.TuningUI?.cameraChanged(i);
   S.exclusionDraft = null;
   cancelLearning();
   S.learningResult = null; S.learnedResult = null;
@@ -267,7 +268,7 @@ function selectCam(i) {
   S.cam = i;
   S.lastResultVer = null;
   document.querySelectorAll("#camPicker button").forEach((b, k) => b.classList.toggle("active", k === i));
-  const c = cur();
+  const c = { ...cur(), ...pendingParamValues(i) };
   fillSelect($("refSelect"), c.frames, c.reference);
   fillSelect($("testSelect"), c.frames, c.frames[1] || c.frames[0]);
   $("refName").textContent = c.reference === "upload" ? "загруженный файл" : c.reference || "—";
@@ -897,32 +898,67 @@ LINES.forEach((ln) => {
 /* ----- parameters (auto-saved) ----- */
 
 $("resetDetector").addEventListener("click", async () => {
+  const camera = S.cam, save = paramSaves.get(camera);
+  if (save) {
+    clearTimeout(save.timer);
+    save.pending = {}; save.desired = {};
+    await save.chain;
+  }
   try {
-    await post("/api/camera?cam=" + S.cam, { learning_robust_enabled: true, learning_shadow_enabled: true, learning_search_radius: 24, sensitivity: 0.5, reject_threshold: 60,
+    await post("/api/camera?cam=" + camera, { learning_robust_enabled: true, learning_shadow_enabled: true, learning_search_radius: 24, sensitivity: 0.5, reject_threshold: 60,
       shift_tolerance_x: 3, shift_tolerance_y: 3, max_alignment_shift_x: 12, max_alignment_shift_y: 12, downscale: 1, min_blob_area: 20, seam: { enabled: false } });
     await reloadState();
     toast("Настройки eefefce4 восстановлены; эталон и ROI сохранены");
   } catch (e) { /* toast shown */ }
 });
 
-let paramTimer;
+const paramSaves = new Map();
+let paramRevision = 0;
+
+function pendingParamValues(camera) {
+  return Object.fromEntries(Object.entries(paramSaves.get(camera)?.desired || {}).map(([key, edit]) => [key, edit.value]));
+}
+
 PARAMS.forEach(([k, d]) => {
   $(k).addEventListener("input", () => {
-    $("v_" + k).textContent = fmt(Number($(k).value), d);
-    clearTimeout(paramTimer);
-    paramTimer = setTimeout(saveParams, 300);
+    const camera = S.cam, value = Number($(k).value);
+    $("v_" + k).textContent = fmt(value, d);
+    let save = paramSaves.get(camera);
+    if (!save) paramSaves.set(camera, save = { pending: {}, desired: {}, timer: null, chain: Promise.resolve(true) });
+    const patch = k === "shift_tolerance_x" ? { shift_tolerance_x: value, shift_tolerance_y: value } : { [k]: value };
+    for (const [key, v] of Object.entries(patch)) {
+      save.pending[key] = v;
+      save.desired[key] = { value: v, revision: ++paramRevision };
+    }
+    clearTimeout(save.timer);
+    save.timer = setTimeout(() => saveParams(camera), 300);
   });
 });
 
-async function saveParams() {
-  const body = {};
-  PARAMS.forEach(([k]) => (body[k] = Number($(k).value)));
-  body.shift_tolerance_y = body.shift_tolerance_x;
-  try {
-    await post("/api/camera?cam=" + S.cam, body);
-    Object.assign(cur(), body);
-    flashSaved();
-  } catch (e) { /* toast shown */ }
+async function saveParams(camera = S.cam) {
+  const save = paramSaves.get(camera);
+  if (!save) return true;
+  clearTimeout(save.timer);
+  const body = save.pending;
+  save.pending = {};
+  if (!Object.keys(body).length) return save.chain;
+  const revisions = Object.fromEntries(Object.keys(body).map(key => [key, save.desired[key].revision]));
+  // Capture camera and edited fields before the debounce/queue. A stale form
+  // must never resend untouched server settings or write to a newly selected camera.
+  save.chain = save.chain.catch(() => false).then(async () => {
+    try {
+      await post("/api/camera?cam=" + camera, body);
+      Object.assign(S.cams[camera], body);
+      for (const key of Object.keys(body)) if (save.desired[key]?.revision === revisions[key]) delete save.desired[key];
+      if (S.cam === camera) flashSaved();
+      return true;
+    } catch (e) {
+      for (const key of Object.keys(body)) if (save.desired[key]?.revision === revisions[key]) save.pending[key] = body[key];
+      if (S.cam === camera) $("saveState").textContent = "не сохранено";
+      return false; // api() already displayed the error; inspection must wait for a successful save.
+    }
+  });
+  return save.chain;
 }
 
 function flashSaved() {
@@ -978,6 +1014,7 @@ function updateInspectionHeader() {
   $("inspectionCamera").textContent = "Камера " + S.cam;
   $("runOne").disabled = !!pending || !camera?.frames?.length || !$("testSelect").value;
   $("runAll").disabled = !!pending || !camera?.frames?.some(frame => frame !== camera.reference);
+  $("autoTune").disabled = !!pending || !camera?.frames?.length;
   ["runTestFile", "runAllTestFiles", "testFile"].forEach(id => { $(id).disabled = !!pending; });
   const summary = $("inspectionSummary");
   summary.className = "inspection-summary muted";
@@ -1211,6 +1248,7 @@ async function inspectSelectedFrame() {
   if (!pending) return;
   try {
     const q = `cam=${pending.cam}&frame=${encodeURIComponent($("testSelect").value)}&defect=${$("testDefect").checked ? 1 : 0}`;
+    if (!await saveParams(pending.cam)) throw new Error("Settings were not saved");
     const result = await api("/api/inspect?" + q, { method: "POST" });
     if (S.cam === pending.cam) afterInspect(result);
   } catch (e) { /* toast shown */ }
@@ -1235,9 +1273,11 @@ async function inspectCameraFrames() {
   const box = $("allResults");
   box.replaceChildren(el("div", "muted small", "проверка…"));
   try {
-    const rows = await api(`/api/inspect_all?cam=${pending.cam}&defect=${$("testDefect").checked ? 1 : 0}`, { method: "POST" });
+    if (!await saveParams(pending.cam)) throw new Error("Settings were not saved");
+    const signature=JSON.stringify(S.cams[pending.cam]),defect=$("testDefect").checked;
+    const rows = await api(`/api/inspect_all?cam=${pending.cam}&defect=${defect ? 1 : 0}`, { method: "POST" });
     if (!Array.isArray(rows)) { toast("Некорректный список результатов проверки", true); throw new Error("invalid inspection results"); }
-    S.cameraBatches[pending.cam] = { rows };
+    S.cameraBatches[pending.cam] = { rows, signature, defect };
     if (S.cam === pending.cam) renderCameraBatch();
     refreshLogIfVisible();
   } catch (e) {

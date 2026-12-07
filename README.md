@@ -1,3 +1,25 @@
+# Automatic camera tuning — 2026-12-04
+
+Press **Подобрать настройки** next to camera inspection. Review20 frames at a
+time, label good/bad, draw bad regions, run the search and use **Применить к
+камере** after reviewing errors/time. Conflicts show the affected frames; working
+settings change only on Apply. Refresh an open browser tab after this update.
+[Workflow, tests and bounds](docs/kb/auto-tuning-2026-12-04.md).
+
+# Camera-3 false rejects and autosave fixed — 2026-12-04
+
+Refresh the open page: numeric edits now save only changed fields. Camera3 uses
+tolerance5/color12/reject10:90 normal test images pass and painted103/104 reject,
+with live analysis around84ms. [Cause, checks and limits](docs/kb/parameter-autosave-2026-12-04.md).
+
+# Faster camera-3 inspection — 2026-12-04
+
+Camera3 analysis averages77ms instead of159ms at the same inspection settings.
+`run.cmd` / `run.ps1` use4 OpenCV threads; pass `-OpenCvThreads 1` for the
+previous thread policy. For matching CLI reports use `-OpenCvThreads 4`.
+Server8081 is updated. Full HTTP response averages99ms; this is not the full
+ten-camera deadline. [Measurements, checks and limitations](docs/kb/camera3-performance-2026-12-04.md).
+
 # Local lighting compensation — 2026-12-02
 
 Enable **Локальная компенсация освещения → Компенсировать плавную тень перед
